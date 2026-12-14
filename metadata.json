@@ -1,0 +1,6 @@
+{
+  "name": "Syntropy Lab",
+  "description": "Plataforma 3D interactiva de Syntropy Intelligence Lab: ciberseguridad, SaaS Nexus Ops Pro, desarrollo de software, neuromarketing y cotizador directo por WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

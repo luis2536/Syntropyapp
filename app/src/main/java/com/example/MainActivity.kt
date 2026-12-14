@@ -1,0 +1,208 @@
+package com.example
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.ViewInAr
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.model.SyntropyCatalog
+import com.example.ui.components.WhatsAppQrDialog
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.QuoteScreen
+import com.example.ui.screens.SolutionsScreen
+import com.example.ui.screens.Web3DScreen
+import com.example.ui.theme.ButterGold
+import com.example.ui.theme.DeepInk
+import com.example.ui.theme.LilacAccent
+import com.example.ui.theme.PageWhite
+import com.example.ui.theme.SoftLavender
+import com.example.ui.theme.SyntropyLabTheme
+import com.example.ui.theme.VaultElevated
+import com.example.ui.theme.VaultFrame
+import com.example.viewmodel.AppTab
+import com.example.viewmodel.SyntropyViewModel
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            SyntropyLabTheme {
+                SyntropyApp()
+            }
+        }
+    }
+}
+
+@Composable
+fun SyntropyApp(
+    viewModel: SyntropyViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    fun openUrl(url: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
+    if (uiState.currentTab != AppTab.INICIO) {
+        BackHandler {
+            viewModel.selectTab(AppTab.INICIO)
+        }
+    }
+
+    if (uiState.showQrDialog) {
+        WhatsAppQrDialog(
+            onDismiss = { viewModel.setQrDialogVisible(false) },
+            onOpenWhatsApp = {
+                viewModel.setQrDialogVisible(false)
+                openUrl(viewModel.buildWhatsAppUrl())
+            }
+        )
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = PageWhite,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        bottomBar = {
+            NavigationBar(
+                containerColor = VaultFrame,
+                contentColor = Color.White
+            ) {
+                AppTab.entries.forEach { tab ->
+                    val selected = uiState.currentTab == tab
+                    val selectedIcon = when (tab) {
+                        AppTab.INICIO -> Icons.Rounded.Home
+                        AppTab.SOLUCIONES -> Icons.Rounded.Layers
+                        AppTab.COTIZADOR -> Icons.Rounded.Calculate
+                        AppTab.WEB_3D -> Icons.Rounded.ViewInAr
+                    }
+                    val unselectedIcon = when (tab) {
+                        AppTab.INICIO -> Icons.Outlined.Home
+                        AppTab.SOLUCIONES -> Icons.Outlined.Layers
+                        AppTab.COTIZADOR -> Icons.Outlined.Calculate
+                        AppTab.WEB_3D -> Icons.Outlined.ViewInAr
+                    }
+
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { viewModel.selectTab(tab) },
+                        modifier = Modifier.testTag("nav_${tab.name.lowercase()}"),
+                        icon = {
+                            if (tab == AppTab.COTIZADOR && uiState.totalItemCount > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(
+                                            containerColor = ButterGold,
+                                            contentColor = DeepInk
+                                        ) {
+                                            Text(uiState.totalItemCount.toString())
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (selected) selectedIcon else unselectedIcon,
+                                        contentDescription = tab.label
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = if (selected) selectedIcon else unselectedIcon,
+                                    contentDescription = tab.label
+                                )
+                            }
+                        },
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = DeepInk,
+                            selectedTextColor = LilacAccent,
+                            indicatorColor = LilacAccent,
+                            unselectedIconColor = SoftLavender,
+                            unselectedTextColor = SoftLavender
+                        )
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            Crossfade(targetState = uiState.currentTab, label = "tabCrossfade") { tab ->
+                when (tab) {
+                    AppTab.INICIO -> HomeScreen(
+                        uiState = uiState,
+                        onCrazyModeChange = viewModel::setCrazyMode,
+                        onToggleServiceCard = viewModel::toggleServiceCard,
+                        onNavigateToSolutions = { viewModel.selectTab(AppTab.SOLUCIONES) },
+                        onNavigateToQuote = { viewModel.selectTab(AppTab.COTIZADOR) },
+                        onNavigateToWeb3D = { viewModel.selectTab(AppTab.WEB_3D) },
+                        onOpenWhatsApp = { openUrl(SyntropyCatalog.WHATSAPP_URL) },
+                        onShowQr = { viewModel.setQrDialogVisible(true) }
+                    )
+
+                    AppTab.SOLUCIONES -> SolutionsScreen(
+                        uiState = uiState,
+                        onSelectCategory = viewModel::selectCategory,
+                        onSelectNexusProfile = viewModel::selectNexusProfile,
+                        onAddGrowthTier = viewModel::addGrowthTier,
+                        onAddItem = viewModel::addItem,
+                        onDecrementItem = viewModel::decrementItem
+                    )
+
+                    AppTab.COTIZADOR -> QuoteScreen(
+                        uiState = uiState,
+                        onCompanyNameChange = viewModel::updateCompanyName,
+                        onExchangeRateChange = viewModel::updateExchangeRate,
+                        onAddItem = viewModel::addItem,
+                        onDecrementItem = viewModel::decrementItem,
+                        onClearQuote = viewModel::clearQuote,
+                        onGoToSolutions = { viewModel.selectTab(AppTab.SOLUCIONES) },
+                        onSendWhatsApp = { openUrl(viewModel.buildWhatsAppUrl()) },
+                        onShowQr = { viewModel.setQrDialogVisible(true) }
+                    )
+
+                    AppTab.WEB_3D -> Web3DScreen()
+                }
+            }
+        }
+    }
+}

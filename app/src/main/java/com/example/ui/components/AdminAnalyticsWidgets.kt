@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CategoryBreakdown
+import com.example.data.FunnelMetrics
 import com.example.data.SalesAnalytics
 import com.example.ui.theme.ButterGold
 import com.example.ui.theme.CardOutline
@@ -319,3 +320,71 @@ fun BreakdownCard(
         }
     }
 }
+
+@Composable
+fun FunnelConversionCard(
+    funnel: FunnelMetrics,
+    modifier: Modifier = Modifier
+) {
+    val steps = listOf(
+        Triple("Vistas Modelos 3D", funnel.modelViews, CyberCyan),
+        Triple("Cotizaciones Iniciadas", funnel.quoteStarts, LilacAccent),
+        Triple("Pitch / Guion Copiado", funnel.pitchCopies, ButterGold),
+        Triple("Leads Guardados", funnel.leadsSaved, Color(0xFF64E8B6)),
+        Triple("Enviados a WhatsApp", funnel.whatsappSent, WhatsAppGreen),
+        Triple("Ventas Cerradas", funnel.closedSales, Color(0xFFF8EC9E))
+    )
+    val peak = steps.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = VaultElevated,
+        border = BorderStroke(1.dp, LilacAccent.copy(alpha = 0.4f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Embudo de Conversión PNL (Funnel)",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Trazabilidad completa desde la vista del modelo 3D hasta el cierre real.",
+                color = SoftLavender,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                steps.forEach { (label, count, color) ->
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(label, color = Color.White, fontSize = 13.sp)
+                            Text(
+                                text = count.toString(),
+                                color = color,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        LinearProgressIndicator(
+                            progress = { if (count == 0) 0.02f else (count.toFloat() / peak).coerceIn(0.05f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = color,
+                            trackColor = VaultFrame,
+                            strokeCap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

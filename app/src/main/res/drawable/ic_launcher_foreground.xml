@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/syntropy_app_icon_1797125625262"
+        android:drawable="@drawable/syntropy_s_logo_icon_1797839854821"
         android:gravity="center" />
 </layer-list>

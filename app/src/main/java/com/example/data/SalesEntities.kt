@@ -29,6 +29,20 @@ enum class PaymentMethod(val label: String) {
     }
 }
 
+enum class FunnelEventType(val label: String) {
+    VIEW_MODEL("Vista Modelo 3D"),
+    START_QUOTE("Inicio Cotización"),
+    COPY_PITCH("Copia Pitch PNL"),
+    SAVE_LEAD("Lead Guardado"),
+    SEND_WHATSAPP("Envío WhatsApp"),
+    CLOSE_SALE("Venta Cerrada");
+
+    companion object {
+        fun fromStorage(raw: String): FunnelEventType =
+            entries.find { it.name == raw } ?: VIEW_MODEL
+    }
+}
+
 @Entity(tableName = "sales_records")
 data class SaleRecordEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -48,6 +62,14 @@ data class SaleRecordEntity(
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "funnel_events")
+data class FunnelEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val eventType: String,
+    val detail: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis()
+)
+
 @Entity(tableName = "admin_settings")
 data class AdminSettingsEntity(
     @PrimaryKey val id: Int = 1,
@@ -55,5 +77,12 @@ data class AdminSettingsEntity(
     val pinHashBase64: String,
     val monthlyGoalUsd: Double = 2500.0,
     val defaultRateBs: Double = 60.0,
+    val contactEmail: String = "contacto@syntropylab.com",
+    val whatsappDisplay: String = "(+58) 0424 302 2807",
+    val whatsappUrl: String = "https://wa.me/584243022807",
+    val promoBannerText: String = "Cupos limitados esta semana · Diagnóstico + Cierre PNL prioritario",
+    val globalDiscountPercent: Double = 0.0,
+    val remoteEndpointUrl: String = "",
+    val remoteApiToken: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis()
 )

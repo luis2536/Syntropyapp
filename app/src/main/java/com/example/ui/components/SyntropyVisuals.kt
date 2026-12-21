@@ -79,50 +79,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.R
+import com.example.model.PageModelTemplate
 import com.example.model.ServicePillar
 import com.example.model.SyntropyCatalog
 import com.example.ui.theme.ButterGold
 import com.example.ui.theme.CardOutline
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.DeepInk
-import com.example.ui.theme.IndigoMid
 import com.example.ui.theme.LilacAccent
 import com.example.ui.theme.MutedInk
 import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.StageGrey
 import com.example.ui.theme.VaultElevated
 import com.example.ui.theme.VaultFrame
+import com.example.ui.theme.WarmHighlight
 import com.example.ui.theme.WhatsAppGreen
 import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun SyntropyBrandMark(
     modifier: Modifier = Modifier,
-    size: Dp = 32.dp
+    size: Dp = 36.dp
 ) {
-    Box(
+    Image(
+        painter = painterResource(id = R.drawable.syntropy_s_logo_icon_1797839854821),
+        contentDescription = "Logotipo Syntropy Intelligence Lab",
+        contentScale = ContentScale.Crop,
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.5.dp, Color.White, RoundedCornerShape(8.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(size * 0.62f)) {
-            val w = this.size.width
-            val h = this.size.height
-            val cx = w / 2f
-            val cy = h / 2f
-            val path = Path().apply {
-                moveTo(cx, 0f)
-                quadraticTo(cx + w * 0.08f, cy - h * 0.08f, w, cy)
-                quadraticTo(cx + w * 0.08f, cy + h * 0.08f, cx, h)
-                quadraticTo(cx - w * 0.08f, cy + h * 0.08f, 0f, cy)
-                quadraticTo(cx - w * 0.08f, cy - h * 0.08f, cx, 0f)
-                close()
-            }
-            drawPath(path, Color.White)
-        }
-    }
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.2.dp, ButterGold.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+    )
 }
 
 @Composable
@@ -159,28 +147,19 @@ fun IsometricLayersBadge(
             drawPath(top, topBrush)
         }
 
-        drawSlab(
-            yOffset = 0f,
-            topBrush = Brush.linearGradient(listOf(Color(0xFFFBF3B8), Color(0xFFEFDC84))),
-            sideColor = Color(0xFFE2CD6C)
-        )
-        drawSlab(
-            yOffset = -16f,
-            topBrush = Brush.linearGradient(listOf(Color(0xFF8C87EC), Color(0xFF6B66D4))),
-            sideColor = Color(0xFF5B56C2)
-        )
-        drawSlab(
-            yOffset = -36f,
-            topBrush = Brush.linearGradient(listOf(Color(0xFFC4C1FB), Color(0xFF9E99F0))),
-            sideColor = Color(0xFF8A85E6)
-        )
+        drawSlab(0f, Brush.linearGradient(listOf(Color(0xFF7CFF3F), Color(0xFF3BE86B))), Color(0xFF219E4B))
+        drawSlab(-16f, Brush.linearGradient(listOf(Color(0xFF14C99E), Color(0xFF009FA8))), Color(0xFF0A6C73))
+        drawSlab(-36f, Brush.linearGradient(listOf(Color(0xFF38F3FF), Color(0xFF00B8D4))), Color(0xFF007B8E))
     }
 }
 
 @Composable
 fun Hero3DStageCard(
     crazyMode: Boolean,
+    promoBannerText: String,
+    globalDiscountPercent: Double,
     onCrazyModeChange: (Boolean) -> Unit,
+    onLogoSecretTap: () -> Unit,
     onContactClick: () -> Unit,
     onOpenWeb3D: () -> Unit,
     modifier: Modifier = Modifier
@@ -209,24 +188,24 @@ fun Hero3DStageCard(
     )
 
     val animRotX by animateFloatAsState(
-        targetValue = tiltX + if (crazyMode) floatPhase * 4.5f else 0f,
+        targetValue = tiltX + if (crazyMode) floatPhase * 4f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = 0.72f),
         label = "rotX"
     )
     val animRotY by animateFloatAsState(
-        targetValue = tiltY + if (crazyMode) floatPhase * 7f else 0f,
+        targetValue = tiltY + if (crazyMode) floatPhase * 6.5f else 0f,
         animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = 0.72f),
         label = "rotY"
     )
 
-    // Monumental Vault Frame (#100C20)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = VaultFrame
+        color = VaultFrame,
+        border = BorderStroke(1.dp, CardOutline.copy(alpha = 0.35f))
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
-            // Top Vault Header Bar (Cut-out tabs equivalent)
+            // Top Brand Bar (5 rapid taps on logo opens hidden Admin access)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -235,23 +214,29 @@ fun Hero3DStageCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onLogoSecretTap)
+                        .padding(end = 8.dp, top = 2.dp, bottom = 2.dp)
+                        .testTag("syntropy_logo_header"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    SyntropyBrandMark(size = 30.dp)
+                    SyntropyBrandMark(size = 34.dp)
                     Column {
                         Text(
                             text = "SYNTROPY",
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.4.sp
+                            letterSpacing = 0.6.sp
                         )
                         Text(
                             text = "INTELLIGENCE LAB",
                             color = LilacAccent,
                             fontSize = 9.sp,
-                            letterSpacing = 1.2.sp
+                            letterSpacing = 1.2.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
@@ -261,28 +246,28 @@ fun Hero3DStageCard(
                     modifier = Modifier.testTag("hero_web3d_pill"),
                     shape = RoundedCornerShape(999.dp),
                     color = Color.Transparent,
-                    border = BorderStroke(1.2.dp, Color.White)
+                    border = BorderStroke(1.2.dp, ButterGold)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(20.dp)
-                                .background(Color.White, CircleShape),
+                                .background(ButterGold, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ViewInAr,
-                                contentDescription = "Abrir motor Web 3D",
+                                contentDescription = "Abrir Showcase 3D ligero",
                                 tint = DeepInk,
                                 modifier = Modifier.size(13.dp)
                             )
                         }
                         Text(
-                            text = "Motor 3D",
+                            text = "Showcase 3D",
                             color = Color.White,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -291,9 +276,34 @@ fun Hero3DStageCard(
                 }
             }
 
+            if (promoBannerText.isNotBlank() || globalDiscountPercent > 0.0) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = LilacAccent.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, LilacAccent.copy(alpha = 0.45f))
+                ) {
+                    Text(
+                        text = buildString {
+                            if (globalDiscountPercent > 0.0) {
+                                append("PROMO -${String.format(Locale.US, "%.0f", globalDiscountPercent)}% · ")
+                            }
+                            append(promoBannerText)
+                        },
+                        color = LilacAccent,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Pale Grey Sculpted Stage (#E8E8E8)
+            // High-Contrast Light Cyber Stage
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -302,9 +312,8 @@ fun Hero3DStageCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 20.dp)
+                        .padding(horizontal = 18.dp, vertical = 18.dp)
                 ) {
-                    // Display Headline + 3D Isometric Layers Icon
                     Text(
                         text = "Defensa Serena",
                         style = MaterialTheme.typography.displayLarge,
@@ -318,15 +327,14 @@ fun Hero3DStageCard(
                             modifier = Modifier.size(width = 36.dp, height = 38.dp)
                         )
                         Text(
-                            text = "para Equipos Ágiles.",
+                            text = "para Escalar Hoy.",
                             style = MaterialTheme.typography.displayMedium.copy(fontSize = 27.sp),
                             color = DeepInk
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Contact CTA Row with Arrow Circle + Rule
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -344,54 +352,42 @@ fun Hero3DStageCard(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Ir a contacto",
-                                tint = Color.White,
+                                contentDescription = "Ir a cotizador",
+                                tint = LilacAccent,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Cotizar por WhatsApp",
+                            text = "Presupuestar con PNL",
                             color = DeepInk,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium
                         )
-                        Spacer(modifier = Modifier.width(14.dp))
-                        HorizontalDivider(
-                            modifier = Modifier.weight(1f),
-                            color = DeepInk.copy(alpha = 0.24f)
-                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        HorizontalDivider(modifier = Modifier.weight(1f), color = DeepInk.copy(alpha = 0.25f))
                     }
 
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 8.dp),
-                        color = DeepInk.copy(alpha = 0.42f)
-                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp), color = DeepInk.copy(alpha = 0.42f))
 
                     Text(
-                        text = "Syntropy Intelligence Lab blindaje AES-256, software POS multimoneda Nexus Ops Pro, desarrollo a medida y neuromarketing para escalar sin fricción.",
+                        text = "Arquitectura de ciberseguridad AES-256, sistemas POS multimoneda Nexus Ops Pro y modelos 3D ultralivianos listos para vender en cualquier teléfono.",
                         color = MutedInk,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyMedium
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Interactive 3D Ceramic Shield + Velvet Sheet Stage
+                    // Fast GPU-accelerated 3D Tilt Showcase (Zero video decoder overhead)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(275.dp)
+                            .height(250.dp)
                             .clip(RoundedCornerShape(20.dp))
                             .pointerInput(Unit) {
                                 detectDragGestures(
-                                    onDragEnd = {
-                                        tiltX = 0f
-                                        tiltY = 0f
-                                    },
-                                    onDragCancel = {
-                                        tiltX = 0f
-                                        tiltY = 0f
-                                    }
+                                    onDragEnd = { tiltX = 0f; tiltY = 0f },
+                                    onDragCancel = { tiltX = 0f; tiltY = 0f }
                                 ) { change, dragAmount ->
                                     change.consume()
                                     tiltY = (tiltY + dragAmount.x * 0.14f).coerceIn(-16f, 16f)
@@ -402,7 +398,7 @@ fun Hero3DStageCard(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.hero_3d_shield_1797125625552),
-                            contentDescription = "Escudo cerámico 3D sobre seda iridiscente de Syntropy",
+                            contentDescription = "Escudo cerámico 3D de Syntropy",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -410,8 +406,8 @@ fun Hero3DStageCard(
                                     cameraDistance = 12f * density
                                     rotationX = animRotX
                                     rotationY = animRotY
-                                    scaleX = if (crazyMode) 1.07f else 1.02f
-                                    scaleY = if (crazyMode) 1.07f else 1.02f
+                                    scaleX = if (crazyMode) 1.06f else 1.01f
+                                    scaleY = if (crazyMode) 1.06f else 1.01f
                                 }
                                 .drawWithContent {
                                     drawContent()
@@ -421,8 +417,8 @@ fun Hero3DStageCard(
                                             brush = Brush.linearGradient(
                                                 colors = listOf(
                                                     Color.Transparent,
-                                                    LilacAccent.copy(alpha = 0.16f),
-                                                    ButterGold.copy(alpha = 0.18f),
+                                                    LilacAccent.copy(alpha = 0.14f),
+                                                    ButterGold.copy(alpha = 0.16f),
                                                     Color.Transparent
                                                 ),
                                                 start = Offset(startX - 180f, 0f),
@@ -438,12 +434,13 @@ fun Hero3DStageCard(
                                 .align(Alignment.BottomEnd)
                                 .padding(10.dp),
                             shape = RoundedCornerShape(999.dp),
-                            color = VaultFrame.copy(alpha = 0.78f)
+                            color = VaultFrame.copy(alpha = 0.85f)
                         ) {
                             Text(
-                                text = "Desliza para inclinar en 3D",
-                                color = Color.White,
+                                text = "Motor 3D Ligero · 60fps",
+                                color = LilacAccent,
                                 fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
@@ -451,33 +448,167 @@ fun Hero3DStageCard(
                 }
             }
 
-            // Bottom Cut-out Tab: Crazy Mode ("Modo Intenso")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "Modo Intenso 3D",
-                    color = Color(0xFFC8C6D6),
-                    fontSize = 15.sp
+                    color = SoftLavender,
+                    fontSize = 14.sp
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CrazyPillButton(
-                        text = "On",
-                        selected = crazyMode,
-                        onClick = { onCrazyModeChange(true) },
-                        modifier = Modifier.testTag("crazy_mode_on")
-                    )
-                    CrazyPillButton(
-                        text = "Off",
-                        selected = !crazyMode,
-                        onClick = { onCrazyModeChange(false) },
-                        modifier = Modifier.testTag("crazy_mode_off")
+                    CrazyPillButton("On", crazyMode, { onCrazyModeChange(true) }, Modifier.testTag("crazy_mode_on"))
+                    CrazyPillButton("Off", !crazyMode, { onCrazyModeChange(false) }, Modifier.testTag("crazy_mode_off"))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PageModelShowcaseCard(
+    model: PageModelTemplate,
+    isSelected: Boolean,
+    globalDiscountPercent: Double,
+    onPreview: () -> Unit,
+    onQuoteModel: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val finalPrice = model.recommendedPriceUsd * (1.0 - globalDiscountPercent.coerceIn(0.0, 50.0) / 100.0)
+    Surface(
+        onClick = onPreview,
+        modifier = modifier.width(268.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = VaultElevated,
+        border = BorderStroke(
+            width = if (isSelected) 1.8.dp else 1.dp,
+            color = if (isSelected) LilacAccent else CardOutline.copy(alpha = 0.4f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(124.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(VaultFrame)
+            ) {
+                Image(
+                    painter = painterResource(id = model.artRes),
+                    contentDescription = model.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    color = VaultFrame.copy(alpha = 0.85f)
+                ) {
+                    Text(
+                        text = model.badge,
+                        color = LilacAccent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(model.code, color = ButterGold, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Medium)
+            Text(model.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(model.subtitle, color = SoftLavender, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2)
+            Spacer(modifier = Modifier.height(8.dp))
+            model.highlights.forEach { bullet ->
+                Text("• $bullet", color = Color.White.copy(alpha = 0.86f), fontSize = 11.5.sp)
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("Desde", color = SoftLavender, fontSize = 10.sp)
+                    Text(
+                        text = "$${String.format(Locale.US, "%.0f", finalPrice)} USD",
+                        color = WarmHighlight,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Button(
+                    onClick = onQuoteModel,
+                    colors = ButtonDefaults.buttonColors(containerColor = LilacAccent, contentColor = DeepInk),
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.testTag("quote_model_${model.id}")
+                ) {
+                    Text("Cotizar", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FounderAuthorityCard(
+    contactEmail: String,
+    whatsappDisplay: String,
+    onContactClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = VaultFrame,
+        border = BorderStroke(1.dp, CardOutline.copy(alpha = 0.45f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Image(
+                painter = painterResource(id = R.drawable.img_founder_luis),
+                contentDescription = "Luis Silva — Cyber Security & Software Agency",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .clip(RoundedCornerShape(18.dp))
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "ARQUITECTURA Y DIRECCIÓN · LUIS SILVA",
+                color = LilacAccent,
+                fontSize = 11.sp,
+                letterSpacing = 1.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Código Seguro. Despliegue de Dominio.",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineMedium
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Especialistas en arquitectura de redes, software a medida, auditorías y mitigación de amenazas con soporte directo: $whatsappDisplay · $contactEmail",
+                color = SoftLavender,
+                fontSize = 13.sp,
+                lineHeight = 19.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onContactClick,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = ButterGold, contentColor = DeepInk),
+                shape = RoundedCornerShape(999.dp)
+            ) {
+                Text("Hablar con Arquitectura", fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -492,22 +623,20 @@ private fun CrazyPillButton(
 ) {
     val bgColor by animateColorAsState(
         targetValue = if (selected) LilacAccent else Color.Transparent,
-        animationSpec = tween(300),
+        animationSpec = tween(250),
         label = "crazyBg"
     )
     val textColor by animateColorAsState(
         targetValue = if (selected) DeepInk else Color.White,
-        animationSpec = tween(300),
+        animationSpec = tween(250),
         label = "crazyText"
     )
-    val borderColor = if (selected) LilacAccent else Color.White.copy(alpha = 0.5f)
-
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(999.dp),
         color = bgColor,
-        border = BorderStroke(1.dp, borderColor)
+        border = BorderStroke(1.dp, if (selected) LilacAccent else Color.White.copy(alpha = 0.45f))
     ) {
         Text(
             text = text,
@@ -521,13 +650,14 @@ private fun CrazyPillButton(
 
 @Composable
 fun PartnersMarqueePanel(
+    whatsappDisplay: String,
     onWhatsAppClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
     LaunchedEffect(Unit) {
         while (true) {
-            delay(16L)
+            delay(20L)
             val max = scrollState.maxValue
             if (max > 0) {
                 val next = scrollState.value + 2
@@ -539,25 +669,23 @@ fun PartnersMarqueePanel(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
-        color = VaultFrame
+        color = VaultFrame,
+        border = BorderStroke(1.dp, CardOutline.copy(alpha = 0.3f))
     ) {
-        Column(modifier = Modifier.padding(vertical = 26.dp)) {
+        Column(modifier = Modifier.padding(vertical = 24.dp)) {
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text(
                     text = "Nuestros Aliados",
                     style = MaterialTheme.typography.displayMedium,
                     color = Color.White
                 )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 14.dp),
-                    color = Color.White.copy(alpha = 0.25f)
-                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = ButterGold.copy(alpha = 0.3f))
                 Text(
                     text = "Construimos ecosistemas más seguros y resilientes junto a líderes tecnológicos, uniendo software SaaS, POS multimoneda y ciberseguridad.",
                     color = SoftLavender,
                     style = MaterialTheme.typography.bodyLarge
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
@@ -570,7 +698,7 @@ fun PartnersMarqueePanel(
                     Box(
                         modifier = Modifier
                             .size(28.dp)
-                            .background(Color.White, CircleShape),
+                            .background(WhatsAppGreen, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -581,7 +709,7 @@ fun PartnersMarqueePanel(
                         )
                     }
                     Text(
-                        text = "WhatsApp ${SyntropyCatalog.WHATSAPP_NUMBER_DISPLAY}",
+                        text = "WhatsApp $whatsappDisplay",
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
@@ -589,7 +717,7 @@ fun PartnersMarqueePanel(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             Row(
                 modifier = Modifier
@@ -612,23 +740,23 @@ fun PartnersMarqueePanel(
 private fun PartnerMarqueeCard(name: String, index: Int) {
     Surface(
         modifier = Modifier
-            .width(164.dp)
-            .height(104.dp),
+            .width(156.dp)
+            .height(94.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.3.dp, Color.White.copy(alpha = 0.5f))
+        border = BorderStroke(1.2.dp, CardOutline.copy(alpha = 0.55f))
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Canvas(modifier = Modifier.size(26.dp)) {
+            Canvas(modifier = Modifier.size(24.dp)) {
                 val w = size.width
                 val h = size.height
-                val markColor = Color(0xFFECEAF4)
+                val markColor = Color(0xFFE5FAFF)
                 when (index % 5) {
-                    0 -> { // zenith lightning
+                    0 -> {
                         val p = Path().apply {
                             moveTo(w * 0.52f, h * 0.08f)
                             lineTo(w * 0.22f, h * 0.52f)
@@ -640,32 +768,18 @@ private fun PartnerMarqueeCard(name: String, index: Int) {
                         }
                         drawPath(p, markColor)
                     }
-                    1 -> { // vexora concentric arcs
-                        drawArc(
-                            color = markColor,
-                            startAngle = -60f,
-                            sweepAngle = 250f,
-                            useCenter = false,
-                            style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            color = markColor.copy(alpha = 0.75f),
-                            startAngle = -40f,
-                            sweepAngle = 210f,
-                            useCenter = false,
-                            topLeft = Offset(w * 0.2f, h * 0.2f),
-                            size = Size(w * 0.6f, h * 0.6f),
-                            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
-                        )
+                    1 -> {
+                        drawArc(markColor, -60f, 250f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                        drawArc(markColor.copy(alpha = 0.75f), -40f, 210f, false, Offset(w * 0.2f, h * 0.2f), Size(w * 0.6f, h * 0.6f), style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))
                     }
-                    2 -> { // solstice clover
+                    2 -> {
                         val r = w * 0.18f
                         drawCircle(markColor, r, Offset(w * 0.5f, h * 0.24f))
                         drawCircle(markColor, r, Offset(w * 0.5f, h * 0.76f))
                         drawCircle(markColor, r, Offset(w * 0.24f, h * 0.5f))
                         drawCircle(markColor, r, Offset(w * 0.76f, h * 0.5f))
                     }
-                    3 -> { // cortrex peak
+                    3 -> {
                         val p = Path().apply {
                             moveTo(w * 0.5f, h * 0.12f)
                             lineTo(w * 0.88f, h * 0.88f)
@@ -677,7 +791,7 @@ private fun PartnerMarqueeCard(name: String, index: Int) {
                         }
                         drawPath(p, markColor)
                     }
-                    else -> { // omnic hexagon + dot
+                    else -> {
                         val hex = Path().apply {
                             moveTo(w * 0.5f, h * 0.1f)
                             lineTo(w * 0.86f, h * 0.3f)
@@ -687,19 +801,13 @@ private fun PartnerMarqueeCard(name: String, index: Int) {
                             lineTo(w * 0.14f, h * 0.3f)
                             close()
                         }
-                        drawPath(hex, markColor, style = Stroke(width = 2.6.dp.toPx()))
+                        drawPath(hex, markColor, style = Stroke(2.4.dp.toPx()))
                         drawCircle(markColor, w * 0.12f, Offset(w * 0.5f, h * 0.5f))
                     }
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = name,
-                color = Color(0xFFECEAF4),
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-0.5).sp
-            )
+            Text(name, color = Color(0xFFE5FAFF), fontSize = 20.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -715,26 +823,18 @@ fun Service3DCard(
 ) {
     val fillAlpha by animateFloatAsState(
         targetValue = if (isActive) 1f else 0f,
-        animationSpec = tween(durationMillis = 520),
+        animationSpec = tween(durationMillis = 480),
         label = "cardCrossfade"
     )
     var dragTiltX by remember { mutableFloatStateOf(0f) }
     var dragTiltY by remember { mutableFloatStateOf(0f) }
-    val rotX by animateFloatAsState(
-        targetValue = dragTiltX,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "cardRotX"
-    )
-    val rotY by animateFloatAsState(
-        targetValue = dragTiltY,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "cardRotY"
-    )
+    val rotX by animateFloatAsState(dragTiltX, spring(stiffness = Spring.StiffnessMediumLow), label = "cardRotX")
+    val rotY by animateFloatAsState(dragTiltY, spring(stiffness = Spring.StiffnessMediumLow), label = "cardRotY")
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(418f / 475f)
+            .aspectRatio(418f / 465f)
             .graphicsLayer {
                 cameraDistance = 12f * density
                 rotationX = rotX
@@ -756,33 +856,21 @@ fun Service3DCard(
             .clickable(onClick = onToggle)
             .testTag("service_card_${pillar.number.removePrefix("/")}")
     ) {
-        // Dark resting face (#100C20 + CardOutline)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(1f - fillAlpha)
-                .background(VaultFrame, RoundedCornerShape(22.dp))
+                .background(VaultElevated, RoundedCornerShape(22.dp))
                 .border(1.2.dp, CardOutline, RoundedCornerShape(22.dp))
         ) {
-            // Top-left Number Tab
             Box(
                 modifier = Modifier
-                    .size(width = 76.dp, height = 44.dp)
-                    .border(
-                        width = 1.2.dp,
-                        color = CardOutline,
-                        shape = RoundedCornerShape(bottomEnd = 16.dp)
-                    ),
+                    .size(width = 76.dp, height = 42.dp)
+                    .border(1.2.dp, CardOutline, RoundedCornerShape(bottomEnd = 16.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = pillar.number,
-                    color = LilacAccent,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text(pillar.number, color = LilacAccent, fontSize = 18.sp, fontWeight = FontWeight.Medium)
             }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -790,75 +878,33 @@ fun Service3DCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom
             ) {
-                Text(
-                    text = pillar.title,
-                    color = Color.White,
-                    fontSize = 24.sp,
-                    lineHeight = 29.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = pillar.summary,
-                    color = SoftLavender,
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .background(LilacAccent, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = VaultFrame,
-                            modifier = Modifier.size(13.dp)
-                        )
+                Text(pillar.title, color = Color.White, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(pillar.summary, color = SoftLavender, fontSize = 13.5.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.size(22.dp).background(LilacAccent, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = DeepInk, modifier = Modifier.size(13.dp))
                     }
-                    Text(
-                        text = "Tocar para detalle",
-                        color = LilacAccent,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Text("Tocar para detalle", color = LilacAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
 
-        // Active Butter Face (#F8EC9E)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(fillAlpha)
-                .background(ButterGold, RoundedCornerShape(22.dp))
+                .background(Brush.linearGradient(listOf(LilacAccent, ButterGold)), RoundedCornerShape(22.dp))
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 76.dp, height = 44.dp)
-                    .border(
-                        width = 1.2.dp,
-                        color = DeepInk.copy(alpha = 0.72f),
-                        shape = RoundedCornerShape(bottomEnd = 16.dp)
-                    ),
+                    .size(width = 76.dp, height = 42.dp)
+                    .border(1.2.dp, DeepInk.copy(alpha = 0.72f), RoundedCornerShape(bottomEnd = 16.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = pillar.number,
-                    color = DeepInk,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text(pillar.number, color = DeepInk, fontSize = 18.sp, fontWeight = FontWeight.Medium)
             }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -866,66 +912,31 @@ fun Service3DCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom
             ) {
-                Text(
-                    text = pillar.title,
-                    color = DeepInk,
-                    fontSize = 24.sp,
-                    lineHeight = 29.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = pillar.detail,
-                    color = DeepInk.copy(alpha = 0.88f),
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Surface(
-                    onClick = onExploreClick,
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color.Transparent
-                ) {
+                Text(pillar.title, color = DeepInk, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(pillar.detail, color = DeepInk.copy(alpha = 0.9f), fontSize = 13.5.sp, lineHeight = 18.sp, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(onClick = onExploreClick, shape = RoundedCornerShape(999.dp), color = DeepInk) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .background(DeepInk, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = ButterGold,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
-                        Text(
-                            text = "Ver soluciones",
-                            color = DeepInk,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                        Text("Ver soluciones", color = LilacAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = LilacAccent, modifier = Modifier.size(14.dp))
                     }
                 }
             }
         }
 
-        // Centered 3D Studio Render Floating Above Both Faces
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = 26.dp)
-                .size(168.dp)
+                .offset(y = 24.dp)
+                .size(160.dp)
                 .clip(CircleShape)
                 .background(VaultFrame)
-                .border(1.dp, CardOutline.copy(alpha = 0.45f), CircleShape),
+                .border(1.2.dp, CardOutline.copy(alpha = 0.6f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -940,6 +951,8 @@ fun Service3DCard(
 
 @Composable
 fun WhatsAppQrDialog(
+    whatsappDisplay: String,
+    whatsappUrl: String,
     onDismiss: () -> Unit,
     onOpenWhatsApp: () -> Unit
 ) {
@@ -947,7 +960,7 @@ fun WhatsAppQrDialog(
         Surface(
             shape = RoundedCornerShape(26.dp),
             color = VaultFrame,
-            border = BorderStroke(1.2.dp, LilacAccent.copy(alpha = 0.5f))
+            border = BorderStroke(1.2.dp, LilacAccent.copy(alpha = 0.55f))
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
@@ -958,26 +971,17 @@ fun WhatsAppQrDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Contacto y Pagos",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Text("Contacto y Pagos", color = Color.White, style = MaterialTheme.typography.titleLarge)
                     IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Cerrar QR",
-                            tint = SoftLavender
-                        )
+                        Icon(Icons.Rounded.Close, contentDescription = "Cerrar QR", tint = SoftLavender)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // QR Frame inspired by the attached flyers
                 Box(
                     modifier = Modifier
-                        .size(196.dp)
+                        .size(192.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
                         .border(2.5.dp, WhatsAppGreen, RoundedCornerShape(16.dp))
                         .padding(14.dp)
@@ -985,24 +989,23 @@ fun WhatsAppQrDialog(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val grid = 15
                         val cell = size.width / grid
-                        val seed = SyntropyCatalog.WHATSAPP_URL.hashCode()
+                        val seed = whatsappUrl.hashCode()
                         for (r in 0 until grid) {
                             for (c in 0 until grid) {
-                                val inFinderTopLeft = r < 4 && c < 4
-                                val inFinderTopRight = r < 4 && c >= grid - 4
-                                val inFinderBottomLeft = r >= grid - 4 && c < 4
-                                val isFinderBorder =
-                                    (inFinderTopLeft && (r == 0 || r == 3 || c == 0 || c == 3)) ||
-                                    (inFinderTopRight && (r == 0 || r == 3 || c == grid - 4 || c == grid - 1)) ||
-                                    (inFinderBottomLeft && (r == grid - 4 || r == grid - 1 || c == 0 || c == 3))
-                                val isFinderDot =
-                                    (r in 1..2 && c in 1..2 && (r == 1 || r == 2)) ||
+                                val inTL = r < 4 && c < 4
+                                val inTR = r < 4 && c >= grid - 4
+                                val inBL = r >= grid - 4 && c < 4
+                                val isBorder =
+                                    (inTL && (r == 0 || r == 3 || c == 0 || c == 3)) ||
+                                    (inTR && (r == 0 || r == 3 || c == grid - 4 || c == grid - 1)) ||
+                                    (inBL && (r == grid - 4 || r == grid - 1 || c == 0 || c == 3))
+                                val isDot =
+                                    (r in 1..2 && c in 1..2) ||
                                     (r in 1..2 && c in (grid - 3)..(grid - 2)) ||
                                     (r in (grid - 3)..(grid - 2) && c in 1..2)
-                                val isDataBit = !inFinderTopLeft && !inFinderTopRight && !inFinderBottomLeft &&
+                                val isBit = !inTL && !inTR && !inBL &&
                                     (((r * 31 + c * 17 + seed) and 3) == 0 || (r + c) % 4 == 0)
-
-                                if (isFinderBorder || isFinderDot || isDataBit) {
+                                if (isBorder || isDot || isBit) {
                                     drawRoundRect(
                                         color = DeepInk,
                                         topLeft = Offset(c * cell, r * cell),
@@ -1016,35 +1019,17 @@ fun WhatsAppQrDialog(
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = "ESCANEA PARA MÁS INFORMACIÓN",
-                    color = CyberCyan,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 1.sp
-                )
+                Text("ESCANEA PARA MÁS INFORMACIÓN", color = CyberCyan, fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.sp)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "WhatsApp: ${SyntropyCatalog.WHATSAPP_NUMBER_DISPLAY}",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(modifier = Modifier.height(18.dp))
+                Text("WhatsApp: $whatsappDisplay", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onOpenWhatsApp,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = WhatsAppGreen,
-                        contentColor = DeepInk
-                    ),
+                    colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen, contentColor = DeepInk),
                     shape = RoundedCornerShape(999.dp)
                 ) {
-                    Text(
-                        text = "Abrir Chat de WhatsApp",
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
+                    Text("Abrir Chat de WhatsApp", fontWeight = FontWeight.Medium)
                 }
             }
         }

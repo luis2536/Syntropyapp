@@ -1,1572 +1,375 @@
 <!DOCTYPE html>
-<html lang="es" id="top">
+<html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Syntropy Intelligence Lab — Defensa Serena y Soluciones 3D para Equipos Ágiles</title>
-  <style>
-    @font-face {
-      font-family: 'Inter';
-      font-style: normal;
-      font-weight: 400 600;
-      font-display: swap;
-      src: url('https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2') format('woff2');
-      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Syntropy Intelligence Lab — Showcase 3D Ligero</title>
+<style>
+  :root {
+    --abyss: #03080F;
+    --vault: #07131E;
+    --teal: #0D2130;
+    --lime: #7CFF3F;
+    --cyan: #00D4E8;
+    --wa: #25D366;
+    --warm: #F8EC9E;
+    --muted: #A2BAC6;
+    --stage: #EEF4F6;
+    --ink: #07131E;
+    --line: rgba(0, 212, 232, 0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--abyss);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 10px 10px 84px; display: flex; flex-direction: column; gap: 12px; }
+  .panel {
+    background: linear-gradient(180deg, rgba(13,33,48,0.88), rgba(7,19,30,0.98));
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 4px 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-title { font-size: 17px; font-weight: 600; letter-spacing: 0.6px; }
+  .brand-sub { font-size: 9px; color: var(--lime); letter-spacing: 1.4px; font-weight: 600; }
+  .pill {
+    font-size: 11px; font-weight: 600; color: var(--ink);
+    background: linear-gradient(90deg, var(--lime), var(--cyan));
+    padding: 6px 11px; border-radius: 999px;
+  }
+  .hero-stage {
+    background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, var(--stage) 65%, #DCE8EC 100%);
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 18px 16px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-stage h1 {
+    font-size: 30px; line-height: 1.05; letter-spacing: -0.8px; font-weight: 600;
+  }
+  .hero-stage p { font-size: 13.5px; color: #284150; margin-top: 8px; }
+  .badge-fast {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(7,19,30,0.08); border: 1px solid rgba(7,19,30,0.16);
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    margin-bottom: 10px; color: var(--ink);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--wa); box-shadow: 0 0 8px var(--wa); }
 
-    :root {
-      --page: #fcfcfc;
-      --frame: #100c20;
-      --stage: #e8e8e8;
-      --ink: #141123;
-      --lilac: #a9a5f3;
-      --indigo: #9898ea;
-      --butter: #f8ec9e;
-      --muted: #5d5b66;
-      --soft: #b7b5c6;
-      --card-outline: rgba(196, 193, 255, .5);
-      --u: calc(100vw / 1440);
-      --ease-card: linear(0, .01, .04, .09, .18, .28, .40, .52, .62, .70, .77, .82, .87, .91, .94, .96, .98, .99, 1);
-    }
+  .stage3d-scene {
+    perspective: 950px;
+    margin: 16px auto 4px;
+    width: 100%;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+  }
+  .stage3d-card {
+    width: 240px;
+    height: 196px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .stage3d-card.float-on {
+    animation: float3d 5.5s ease-in-out infinite alternate;
+  }
+  @keyframes float3d {
+    0% { transform: rotateX(10deg) rotateY(-12deg) translateY(0px); }
+    100% { transform: rotateX(-6deg) rotateY(14deg) translateY(-8px); }
+  }
+  .slab {
+    position: absolute; inset: 0; border-radius: 22px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    backface-visibility: hidden;
+  }
+  .slab-back {
+    background: linear-gradient(135deg, rgba(124,255,63,0.18), rgba(0,212,232,0.22));
+    border: 1px solid rgba(0,212,232,0.5);
+    transform: translateZ(-28px) scale(0.96);
+  }
+  .slab-mid {
+    background: linear-gradient(160deg, #0D2130, #07131E);
+    border: 1.5px solid rgba(124,255,63,0.55);
+    transform: translateZ(0px);
+    box-shadow: 0 18px 34px rgba(3,8,15,0.42);
+    padding: 14px;
+    text-align: center;
+    color: #fff;
+  }
+  .slab-front {
+    position: absolute; width: 92px; height: 92px;
+    transform: translateZ(34px);
+    top: -18px; left: calc(50% - 46px);
+    filter: drop-shadow(0 12px 18px rgba(0,212,232,0.35));
+    pointer-events: none;
+  }
+  .slab-title { font-size: 16px; font-weight: 600; margin-top: 52px; color: #fff; }
+  .slab-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .slab-price { font-size: 15px; font-weight: 700; color: var(--warm); margin-top: 8px; }
 
-    *, *::before, *::after { box-sizing: border-box; }
+  .hint-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 12px; font-size: 12px; color: var(--muted);
+  }
+  .toggle-btn {
+    border: 1px solid var(--line); background: transparent; color: #fff;
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .toggle-btn.active { background: var(--lime); color: var(--ink); border-color: var(--lime); }
 
-    html {
-      background: var(--page);
-      color: var(--ink);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto;
+    background: var(--vault); color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 9px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .tab.active {
+    background: linear-gradient(90deg, var(--lime), var(--cyan));
+    color: var(--ink); border-color: transparent;
+  }
 
-    body {
-      margin: 0;
-      background: var(--page);
-      overflow-x: hidden;
-    }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .eyebrow { font-size: 10px; letter-spacing: 1.3px; color: var(--lime); font-weight: 700; text-transform: uppercase; }
+  .desc { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
 
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: rgba(3,8,15,0.62); border: 1px solid var(--line);
+    border-radius: 16px; padding: 13px;
+  }
+  .card h3 { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .card p { font-size: 12px; color: var(--muted); }
+  .card .price { font-size: 15px; font-weight: 700; color: var(--warm); margin-top: 8px; }
+  .tag {
+    display: inline-block; font-size: 10px; font-weight: 700; color: var(--cyan);
+    letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 4px;
+  }
 
-    html.anim .panel-head { visibility: hidden; }
-    html.anim .panel-head.in { visibility: visible; }
-    html.anim .panel-copy,
-    html.anim .panel-link { opacity: 0; }
-    html.anim .service-card { visibility: hidden; }
-    html.anim .service-card.in { visibility: visible; }
-
-    .hero-frame {
-      margin: calc(10 * var(--u)) calc(15 * var(--u)) 0;
-      height: calc(835 * var(--u));
-      background: var(--frame);
-      border-radius: calc(30 * var(--u));
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero-stage {
-      position: absolute;
-      left: calc(31 * var(--u));
-      top: calc(26 * var(--u));
-      right: calc(32 * var(--u));
-      bottom: calc(35 * var(--u));
-      background: var(--stage);
-      border-radius: calc(34 * var(--u));
-      overflow: hidden;
-    }
-
-    .hero-media {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-
-    .hero-video {
-      position: absolute;
-      left: calc(-98 * var(--u));
-      top: calc(-8 * var(--u));
-      width: calc(905 * var(--u));
-      height: calc(905 * var(--u));
-      object-fit: cover;
-      -webkit-mask-image: linear-gradient(to right, #000 82%, transparent 99%);
-      mask-image: linear-gradient(to right, #000 82%, transparent 99%);
-      pointer-events: none;
-    }
-
-    .tab {
-      position: absolute;
-      background: var(--frame);
-      z-index: 2;
-    }
-    .tab-logo {
-      left: calc(31 * var(--u));
-      top: calc(26 * var(--u));
-      width: calc(250 * var(--u));
-      height: calc(90 * var(--u));
-      border-bottom-right-radius: calc(40 * var(--u));
-    }
-    .tab-right {
-      right: calc(32 * var(--u));
-      top: calc(26 * var(--u));
-      width: calc(343 * var(--u));
-      height: calc(86 * var(--u));
-      border-bottom-left-radius: calc(40 * var(--u));
-    }
-    .tab-crazy {
-      left: calc(31 * var(--u));
-      top: calc(740 * var(--u));
-      width: calc(314 * var(--u));
-      height: calc(60 * var(--u));
-      border-top-right-radius: calc(40 * var(--u));
-    }
-
-    .fillet {
-      position: absolute;
-      width: calc(32 * var(--u));
-      height: calc(32 * var(--u));
-      z-index: 2;
-      pointer-events: none;
-    }
-    .f1 { left: calc(281 * var(--u)); top: calc(26 * var(--u)); background: radial-gradient(circle at 100% 100%, transparent calc(32 * var(--u) - .5px), var(--frame) calc(32 * var(--u))); }
-    .f2 { left: calc(31 * var(--u)); top: calc(116 * var(--u)); background: radial-gradient(circle at 100% 100%, transparent calc(32 * var(--u) - .5px), var(--frame) calc(32 * var(--u))); }
-    .f3 { right: calc(375 * var(--u)); top: calc(26 * var(--u)); background: radial-gradient(circle at 0 100%, transparent calc(32 * var(--u) - .5px), var(--frame) calc(32 * var(--u))); }
-    .f4 { right: calc(32 * var(--u)); top: calc(112 * var(--u)); background: radial-gradient(circle at 0 100%, transparent calc(32 * var(--u) - .5px), var(--frame) calc(32 * var(--u))); }
-    .f5 { left: calc(31 * var(--u)); top: calc(708 * var(--u)); background: radial-gradient(circle at 100% 0, transparent calc(32 * var(--u) - .5px), var(--frame) calc(32 * var(--u))); }
-    .f6 { left: calc(345 * var(--u)); top: calc(768 * var(--u)); background: radial-gradient(circle at 100% 0, transparent calc(32 * var(--u) - .5px), var(--frame) calc(32 * var(--u))); }
-
-    .brand-logo {
-      position: absolute;
-      left: calc(47 * var(--u));
-      top: calc(50 * var(--u));
-      z-index: 4;
-      display: inline-flex;
-      align-items: center;
-      gap: calc(13 * var(--u));
-      color: #fff;
-      font-size: calc(24 * var(--u));
-      font-weight: 500;
-      letter-spacing: .005em;
-    }
-    .brand-mark {
-      width: calc(37 * var(--u));
-      height: calc(37 * var(--u));
-      border: calc(1.6 * var(--u)) solid #fff;
-      border-radius: calc(9 * var(--u));
-      display: grid;
-      place-items: center;
-    }
-    .brand-mark svg { width: 64%; height: 64%; display: block; }
-
-    .nav-pill {
-      position: absolute;
-      left: calc(302 * var(--u));
-      width: calc(712 * var(--u));
-      top: calc(50 * var(--u));
-      height: calc(47 * var(--u));
-      border: 1px solid var(--ink);
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      justify-content: space-evenly;
-      z-index: 4;
-      font-size: calc(16 * var(--u));
-      color: var(--ink);
-    }
-    .nav-pill a { transition: opacity .25s ease; }
-    .nav-pill a:hover { opacity: .55; }
-
-    .top-actions {
-      position: absolute;
-      right: calc(43 * var(--u));
-      top: calc(46 * var(--u));
-      z-index: 4;
-      display: flex;
-      align-items: center;
-      gap: calc(23 * var(--u));
-    }
-    .top-pill {
-      height: calc(44 * var(--u));
-      padding: 0 calc(19 * var(--u));
-      border-radius: 999px;
-      font-size: calc(16 * var(--u));
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      gap: calc(9 * var(--u));
-    }
-    .pill-lang { border: 1px solid rgba(255, 255, 255, .35); }
-    .pill-lang svg { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
-    .pill-connect {
-      border: calc(1.5 * var(--u)) solid #fff;
-      padding-left: calc(14 * var(--u));
-      transition: background .25s ease, color .25s ease;
-    }
-    .pill-connect:hover { background: rgba(255, 255, 255, .1); }
-
-    .arrow-circle {
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .arrow-circle svg { width: 52%; height: 52%; display: block; }
-    .pill-connect .arrow-circle { width: calc(23 * var(--u)); height: calc(23 * var(--u)); background: #fff; color: var(--ink); }
-
-    .hero-copy {
-      position: absolute;
-      left: calc(716 * var(--u));
-      top: calc(250 * var(--u));
-      width: calc(640 * var(--u));
-      z-index: 3;
-    }
-    .hero-h1 {
-      margin: 0;
-      font-size: calc(72 * var(--u));
-      font-weight: 400;
-      line-height: calc(86 * var(--u));
-      letter-spacing: -0.05em;
-      white-space: nowrap;
-      color: var(--ink);
-    }
-    .hero-h1-row {
-      display: flex;
-      align-items: center;
-      gap: calc(14 * var(--u));
-    }
-    .layers-icon {
-      width: calc(64 * var(--u));
-      height: calc(68 * var(--u));
-      margin-top: calc(6 * var(--u));
-      flex-shrink: 0;
-    }
-
-    .hero-contact {
-      display: inline-flex;
-      align-items: center;
-      margin-top: calc(70 * var(--u));
-      height: calc(30 * var(--u));
-      font-size: calc(19 * var(--u));
-      color: var(--ink);
-    }
-    .hero-contact .arrow-circle {
-      width: calc(27 * var(--u));
-      height: calc(27 * var(--u));
-      background: var(--ink);
-      color: #fff;
-      margin: 0 calc(14 * var(--u)) 0 calc(1 * var(--u));
-    }
-    .short-rule {
-      width: calc(237 * var(--u));
-      height: 1px;
-      background: rgba(20, 17, 35, .22);
-      margin-left: calc(30 * var(--u));
-    }
-    .full-rule {
-      width: calc(455 * var(--u));
-      height: 1px;
-      background: rgba(20, 17, 35, .42);
-      margin-top: calc(13 * var(--u));
-    }
-    .hero-desc {
-      margin: calc(19 * var(--u)) 0 0;
-      width: calc(428 * var(--u));
-      font-size: calc(20.5 * var(--u));
-      line-height: calc(27 * var(--u));
-      color: var(--muted);
-      letter-spacing: -0.01em;
-    }
-
-    .crazy-bar {
-      position: absolute;
-      left: calc(54 * var(--u));
-      top: calc(766 * var(--u));
-      z-index: 4;
-      display: flex;
-      align-items: center;
-      gap: calc(11 * var(--u));
-    }
-    .crazy-label {
-      font-size: calc(19 * var(--u));
-      color: #c8c6d6;
-      margin-right: calc(8 * var(--u));
-    }
-    .crazy-btn {
-      height: calc(36 * var(--u));
-      padding: 0 calc(16 * var(--u));
-      border-radius: 999px;
-      font-size: calc(18 * var(--u));
-      border: 1px solid rgba(255, 255, 255, .5);
-      color: #fff;
-      transition: background .3s ease, border-color .3s ease, color .3s ease;
-    }
-    .crazy-btn[aria-pressed="true"] {
-      background: var(--lilac);
-      border-color: var(--lilac);
-      color: var(--ink);
-    }
-
-    .dark-panel {
-      margin: calc(15 * var(--u)) calc(15 * var(--u)) 0;
-      background: var(--frame);
-      border-radius: calc(30 * var(--u));
-      color: #fff;
-      position: relative;
-      overflow: hidden;
-    }
-    .partners-panel { height: calc(717 * var(--u)); }
-    .services-panel { height: calc(953 * var(--u)); margin-bottom: calc(15 * var(--u)); }
-
-    .panel-head { position: absolute; }
-    .partners-head { left: calc(66 * var(--u)); top: calc(84 * var(--u)); }
-    .services-head { left: calc(62 * var(--u)); top: calc(37 * var(--u)); }
-
-    .panel-h2 {
-      margin: 0;
-      font-weight: 400;
-      line-height: calc(96 * var(--u));
-      letter-spacing: -0.04em;
-      white-space: nowrap;
-    }
-    .partners-h2 { font-size: calc(79 * var(--u)); }
-    .services-h2 { font-size: calc(74 * var(--u)); }
-
-    .panel-line {
-      position: absolute;
-      height: 1px;
-      background: rgba(255, 255, 255, .26);
-    }
-    .partners-line { left: calc(66 * var(--u)); right: calc(67 * var(--u)); top: calc(187 * var(--u)); }
-    .services-line { left: calc(62 * var(--u)); top: calc(138 * var(--u)); width: calc(548 * var(--u)); }
-
-    .panel-copy {
-      position: absolute;
-      margin: 0;
-      width: calc(548 * var(--u));
-      font-size: calc(21.4 * var(--u));
-      line-height: calc(27 * var(--u));
-      color: var(--soft);
-      letter-spacing: -0.01em;
-    }
-    .partners-copy { left: calc(66 * var(--u)); top: calc(213 * var(--u)); }
-    .services-copy { left: calc(62 * var(--u)); top: calc(167 * var(--u)); }
-
-    .panel-link {
-      position: absolute;
-      display: inline-flex;
-      align-items: center;
-      font-size: calc(21 * var(--u));
-      color: #fff;
-    }
-    .partners-link { left: calc(66 * var(--u)); top: calc(343 * var(--u)); gap: calc(14 * var(--u)); }
-    .partners-link .arrow-circle { width: calc(30 * var(--u)); height: calc(30 * var(--u)); background: #fff; color: var(--ink); }
-    .services-link { left: calc(64 * var(--u)); top: calc(279 * var(--u)); gap: calc(12 * var(--u)); }
-    .services-link .arrow-circle { width: calc(28 * var(--u)); height: calc(28 * var(--u)); background: #fff; color: var(--ink); }
-
-    .marquee-wrap {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: calc(443 * var(--u));
-      height: calc(175 * var(--u));
-      overflow: hidden;
-    }
-    .marquee-track {
-      display: flex;
-      gap: calc(23 * var(--u));
-      width: max-content;
-      will-change: transform;
-    }
-    .partner-card {
-      width: calc(265 * var(--u));
-      height: calc(175 * var(--u));
-      border: calc(1.5 * var(--u)) solid rgba(255, 255, 255, .5);
-      border-radius: calc(16 * var(--u));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: calc(12 * var(--u));
-      flex-shrink: 0;
-    }
-    .partner-card svg { width: calc(44 * var(--u)); height: calc(44 * var(--u)); flex-shrink: 0; }
-    .partner-word {
-      font-size: calc(36 * var(--u));
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      color: #eceaf4;
-    }
-
-    .cards-grid {
-      position: absolute;
-      left: calc(52 * var(--u));
-      right: calc(52 * var(--u));
-      top: calc(358 * var(--u));
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: calc(32 * var(--u));
-    }
-
-    .service-card {
-      position: relative;
-      aspect-ratio: 418 / 503;
-      container-type: inline-size;
-      outline: none;
-      cursor: pointer;
-    }
-
-    .card-face {
-      position: absolute;
-      inset: 0;
-      border-radius: 4.8cqw;
-      transition: opacity .57s var(--ease-card);
-      overflow: hidden;
-    }
-    .face-dark {
-      border: max(1px, .36cqw) solid var(--card-outline);
-      background: transparent;
-      opacity: 1;
-    }
-    .face-fill {
-      background: var(--butter);
-      color: var(--ink);
-      opacity: 0;
-    }
-    .service-card:hover .face-fill,
-    .service-card:focus-visible .face-fill,
-    .service-card.on .face-fill { opacity: 1; }
-    .service-card:hover .face-dark,
-    .service-card:focus-visible .face-dark,
-    .service-card.on .face-dark { opacity: 0; }
-
-    .card-tab {
-      position: absolute;
-      left: -.36cqw;
-      top: -.36cqw;
-      width: 21.5cqw;
-      height: 12.7cqw;
-      border-right: max(1px, .36cqw) solid var(--card-outline);
-      border-bottom: max(1px, .36cqw) solid var(--card-outline);
-      border-bottom-right-radius: 4.3cqw;
-      display: grid;
-      place-items: center;
-      font-size: 5.4cqw;
-      letter-spacing: -0.02em;
-      color: var(--lilac);
-    }
-    .face-fill .card-tab {
-      border-right-color: rgba(20, 17, 35, .75);
-      border-bottom-color: rgba(20, 17, 35, .75);
-      color: var(--ink);
-    }
-
-    .card-title {
-      position: absolute;
-      left: 6cqw;
-      right: 6cqw;
-      top: 73cqw;
-      margin: 0;
-      text-align: center;
-      font-size: 7.25cqw;
-      line-height: 8.6cqw;
-      font-weight: 500;
-      letter-spacing: -0.04em;
-      color: #fff;
-    }
-    .service-card.two-line .card-title { top: 70.5cqw; }
-    .face-fill .card-title { color: var(--ink); }
-
-    .card-desc {
-      position: absolute;
-      left: 12cqw;
-      right: 12cqw;
-      top: 87cqw;
-      margin: 0;
-      text-align: center;
-      font-size: 4.35cqw;
-      line-height: 6.1cqw;
-      color: var(--ink);
-    }
-    .service-card.two-line .card-desc { top: 90cqw; line-height: 5.8cqw; }
-
-    .card-more {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 104cqw;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2.9cqw;
-      font-size: 5.05cqw;
-      color: var(--lilac);
-    }
-    .card-more .arrow-circle {
-      width: 6cqw;
-      height: 6cqw;
-      background: var(--lilac);
-      color: var(--frame);
-    }
-    .face-fill .card-more { color: var(--ink); }
-    .face-fill .card-more .arrow-circle { background: var(--ink); color: var(--butter); }
-
-    .icon-canvas {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      top: 6.5cqw;
-      width: 58.6cqw;
-      height: 58.6cqw;
-      z-index: 2;
-      pointer-events: none;
-      -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
-      mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
-      background-image: url('https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261205_061158_b9af0310-4271-49f3-9dbf-bd3b6c4adfad.png&w=1600&q=85');
-      background-size: 369.2% auto;
-      background-repeat: no-repeat;
-    }
-    .icon-canvas.c1 { background-position: 7.79% 49.85%; }
-    .icon-canvas.c2 { background-position: 49.29% 49.85%; }
-    .icon-canvas.c3 { background-position: 91.43% 49.85%; }
-    .icon-canvas.live,
-    .service-card:hover .icon-canvas,
-    .service-card.on .icon-canvas {
-      background-image: none;
-    }
-
-    .feed-video {
-      position: fixed;
-      left: -9999px;
-      top: 0;
-      width: 2px;
-      height: 2px;
-      opacity: .01;
-      pointer-events: none;
-    }
-
-    .syntropy-panel {
-      margin: calc(15 * var(--u)) calc(15 * var(--u)) calc(20 * var(--u));
-      padding: calc(64 * var(--u)) calc(62 * var(--u));
-      background: var(--frame);
-      border-radius: calc(30 * var(--u));
-      color: #fff;
-    }
-    .syntropy-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: calc(24 * var(--u));
-      padding-bottom: calc(28 * var(--u));
-      border-bottom: 1px solid rgba(255, 255, 255, .2);
-      margin-bottom: calc(40 * var(--u));
-    }
-    .syntropy-kicker {
-      color: var(--lilac);
-      font-size: calc(15 * var(--u));
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      margin-bottom: calc(8 * var(--u));
-    }
-    .syntropy-title {
-      margin: 0;
-      font-size: calc(52 * var(--u));
-      font-weight: 400;
-      letter-spacing: -0.04em;
-      line-height: 1.08;
-    }
-    .syntropy-sub {
-      margin: calc(10 * var(--u)) 0 0;
-      color: var(--soft);
-      font-size: calc(19 * var(--u));
-      max-width: calc(620 * var(--u));
-      line-height: 1.45;
-    }
-    .wa-cta {
-      display: inline-flex;
-      align-items: center;
-      gap: calc(12 * var(--u));
-      background: var(--butter);
-      color: var(--ink);
-      padding: calc(14 * var(--u)) calc(24 * var(--u));
-      border-radius: 999px;
-      font-size: calc(17 * var(--u));
-      font-weight: 500;
-      transition: transform .25s ease;
-    }
-    .wa-cta:hover { transform: translateY(-2px); }
-
-    .tiers-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: calc(18 * var(--u));
-      margin-bottom: calc(48 * var(--u));
-    }
-    .tier-card {
-      border: 1px solid var(--card-outline);
-      border-radius: calc(20 * var(--u));
-      padding: calc(22 * var(--u));
-      background: rgba(255, 255, 255, .03);
-      display: flex;
-      flex-direction: column;
-      gap: calc(10 * var(--u));
-      transition: border-color .25s ease, background .25s ease;
-    }
-    .tier-card:hover {
-      border-color: var(--butter);
-      background: rgba(248, 236, 158, .06);
-    }
-    .tier-tag {
-      font-size: calc(13 * var(--u));
-      color: var(--lilac);
-      font-weight: 500;
-    }
-    .tier-name {
-      margin: 0;
-      font-size: calc(21 * var(--u));
-      font-weight: 500;
-      letter-spacing: -0.02em;
-    }
-    .tier-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: calc(7 * var(--u));
-      color: var(--soft);
-      font-size: calc(15 * var(--u));
-      line-height: 1.4;
-    }
-    .tier-list strong { color: #fff; font-weight: 500; }
-
-    .nexus-box {
-      border: 1px solid rgba(169, 165, 243, .38);
-      border-radius: calc(24 * var(--u));
-      padding: calc(32 * var(--u));
-      background: linear-gradient(135deg, rgba(169, 165, 243, .08), rgba(248, 236, 158, .04));
-      margin-bottom: calc(44 * var(--u));
-    }
-    .nexus-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: calc(18 * var(--u));
-      margin-top: calc(20 * var(--u));
-    }
-    .nexus-item {
-      background: rgba(16, 12, 32, .65);
-      border: 1px solid rgba(255, 255, 255, .14);
-      border-radius: calc(16 * var(--u));
-      padding: calc(18 * var(--u));
-    }
-    .nexus-item h4 {
-      margin: 0 0 calc(6 * var(--u));
-      font-size: calc(17 * var(--u));
-      color: var(--butter);
-      font-weight: 500;
-    }
-    .nexus-item p {
-      margin: 0;
-      font-size: calc(14.5 * var(--u));
-      color: var(--soft);
-      line-height: 1.45;
-    }
-
-    .catalog-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: calc(20 * var(--u));
-    }
-    .cat-card {
-      border: 1px solid rgba(255, 255, 255, .16);
-      border-radius: calc(18 * var(--u));
-      padding: calc(22 * var(--u));
-    }
-    .cat-card h4 {
-      margin: 0 0 calc(14 * var(--u));
-      font-size: calc(17 * var(--u));
-      color: var(--lilac);
-      font-weight: 500;
-      letter-spacing: .02em;
-    }
-    .cat-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: calc(7 * var(--u)) 0;
-      border-bottom: 1px solid rgba(255, 255, 255, .08);
-      font-size: calc(14.5 * var(--u));
-      color: var(--soft);
-    }
-    .cat-row:last-child { border-bottom: 0; }
-    .cat-price { color: #fff; font-weight: 500; }
-
-    @media (max-width: 820px) {
-      .tab, .fillet { display: none; }
-
-      .hero-frame {
-        margin: calc(6 * var(--u)) calc(6 * var(--u)) 0;
-        border-radius: calc(24 * var(--u));
-        padding: calc(60 * var(--u)) calc(8 * var(--u)) calc(52 * var(--u));
-        height: auto;
-      }
-      .hero-stage {
-        position: relative;
-        left: auto; top: auto; right: auto; bottom: auto;
-        border-radius: calc(24 * var(--u));
-        padding: calc(74 * var(--u)) calc(18 * var(--u)) 0;
-        display: flex;
-        flex-direction: column;
-      }
-      .brand-logo {
-        left: calc(18 * var(--u));
-        top: calc(17 * var(--u));
-        font-size: calc(18 * var(--u));
-        gap: calc(10 * var(--u));
-      }
-      .brand-mark {
-        width: calc(28 * var(--u));
-        height: calc(28 * var(--u));
-        border-radius: calc(7 * var(--u));
-        border-width: calc(1.3 * var(--u));
-      }
-      .top-actions {
-        right: calc(14 * var(--u));
-        top: calc(13 * var(--u));
-      }
-      .pill-lang { display: none; }
-      .pill-connect {
-        height: calc(34 * var(--u));
-        font-size: calc(13.5 * var(--u));
-        padding: 0 calc(14 * var(--u)) 0 calc(10 * var(--u));
-      }
-      .pill-connect .arrow-circle { width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
-
-      .nav-pill {
-        left: calc(24 * var(--u));
-        right: calc(24 * var(--u));
-        width: auto;
-        top: calc(76 * var(--u));
-        height: calc(40 * var(--u));
-        font-size: calc(13.5 * var(--u));
-      }
-
-      .hero-copy {
-        position: relative;
-        left: auto; top: auto; width: auto;
-        order: 1;
-      }
-      .hero-h1 {
-        font-size: calc(37 * var(--u));
-        line-height: calc(45 * var(--u));
-        white-space: normal;
-      }
-      .hero-h1-row {
-        white-space: nowrap;
-        gap: calc(10 * var(--u));
-      }
-      .layers-icon {
-        width: calc(34 * var(--u));
-        height: calc(36 * var(--u));
-        margin-top: 0;
-      }
-      .hero-contact {
-        margin-top: calc(30 * var(--u));
-        font-size: calc(16 * var(--u));
-      }
-      .hero-contact .arrow-circle { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
-      .short-rule {
-        flex: 1;
-        max-width: calc(160 * var(--u));
-        margin-left: calc(22 * var(--u));
-      }
-      .full-rule { width: 100%; }
-      .hero-desc {
-        width: auto;
-        font-size: calc(16 * var(--u));
-        line-height: calc(22 * var(--u));
-      }
-
-      .hero-media {
-        position: relative;
-        order: 2;
-        height: calc(330 * var(--u));
-        margin: 0 calc(-18 * var(--u));
-        overflow: hidden;
-      }
-      .hero-video {
-        width: calc(430 * var(--u));
-        height: calc(430 * var(--u));
-        left: 50%;
-        top: calc(-50 * var(--u));
-        transform: translateX(-50%);
-        -webkit-mask-image: none;
-        mask-image: none;
-      }
-
-      .crazy-bar {
-        top: auto;
-        bottom: calc(10 * var(--u));
-        left: calc(18 * var(--u));
-      }
-      .crazy-label { font-size: calc(14.5 * var(--u)); }
-      .crazy-btn { height: calc(30 * var(--u)); font-size: calc(14 * var(--u)); padding: 0 calc(13 * var(--u)); }
-
-      .dark-panel {
-        margin: calc(8 * var(--u)) calc(6 * var(--u)) 0;
-        border-radius: calc(24 * var(--u));
-        padding: calc(46 * var(--u)) calc(20 * var(--u)) calc(48 * var(--u));
-        height: auto;
-      }
-      .services-panel { margin-bottom: calc(8 * var(--u)); }
-      .panel-head, .panel-line, .panel-copy, .panel-link, .marquee-wrap, .cards-grid {
-        position: relative;
-        left: auto; right: auto; top: auto;
-      }
-      .panel-h2 { white-space: normal; }
-      .partners-h2 { font-size: calc(44 * var(--u)); line-height: calc(52 * var(--u)); }
-      .services-h2 { font-size: calc(40 * var(--u)); line-height: calc(46 * var(--u)); }
-      .panel-line { width: 100%; margin: calc(18 * var(--u)) 0; }
-      .panel-copy {
-        width: auto;
-        max-width: calc(520 * var(--u));
-        font-size: calc(16 * var(--u));
-        line-height: calc(22 * var(--u));
-      }
-      .panel-link {
-        margin-top: calc(22 * var(--u));
-        font-size: calc(16 * var(--u));
-      }
-      .panel-link .arrow-circle { width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
-
-      .marquee-wrap {
-        margin: calc(34 * var(--u)) calc(-20 * var(--u)) 0;
-        height: calc(112 * var(--u));
-      }
-      .marquee-track { gap: calc(14 * var(--u)); }
-      .partner-card {
-        width: calc(170 * var(--u));
-        height: calc(112 * var(--u));
-        border-radius: calc(12 * var(--u));
-        gap: calc(8 * var(--u));
-      }
-      .partner-card svg { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
-      .partner-word { font-size: calc(23 * var(--u)); }
-
-      .cards-grid {
-        margin-top: calc(32 * var(--u));
-        grid-template-columns: 1fr;
-        gap: calc(16 * var(--u));
-      }
-
-      .syntropy-panel {
-        margin: calc(8 * var(--u)) calc(6 * var(--u)) calc(12 * var(--u));
-        padding: calc(36 * var(--u)) calc(20 * var(--u));
-        border-radius: calc(24 * var(--u));
-      }
-      .syntropy-title { font-size: calc(32 * var(--u)); }
-      .syntropy-sub { font-size: calc(15 * var(--u)); }
-      .tiers-grid { grid-template-columns: 1fr; }
-      .nexus-grid { grid-template-columns: 1fr; }
-      .catalog-grid { grid-template-columns: 1fr; }
-    }
-
-    @media (min-width: 560px) and (max-width: 820px) {
-      .cards-grid { grid-template-columns: repeat(2, 1fr); }
-      .cards-grid .service-card:last-child {
-        grid-column: 1 / -1;
-        width: 50%;
-        justify-self: center;
-      }
-      .tiers-grid { grid-template-columns: repeat(2, 1fr); }
-      .catalog-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .card-face { transition: none; }
-      .crazy-btn { transition: none; }
-      html.anim .panel-head,
-      html.anim .service-card { visibility: visible; }
-      html.anim .panel-copy,
-      html.anim .panel-link { opacity: 1; }
-    }
-  </style>
+  .cta-bar {
+    display: block; text-align: center; text-decoration: none;
+    background: var(--wa); color: var(--ink);
+    font-weight: 700; font-size: 14.5px;
+    padding: 13px 16px; border-radius: 999px;
+    box-shadow: 0 10px 24px rgba(37,211,102,0.28);
+    margin-top: 10px;
+  }
+  .cta-ghost {
+    display: block; text-align: center; text-decoration: none;
+    border: 1px solid var(--cyan); color: #fff;
+    font-weight: 600; font-size: 13px;
+    padding: 10px 14px; border-radius: 999px; margin-top: 8px;
+  }
+  .list { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .list li { display: flex; justify-content: space-between; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
+  .list li span:last-child { color: var(--lime); font-weight: 600; }
+  .footer { text-align: center; font-size: 11px; color: var(--muted); padding: 8px 4px; }
+</style>
 </head>
 <body>
+<div class="wrap">
 
-  <video id="iconVidA" class="feed-video" muted playsinline preload="auto" crossorigin="anonymous"
-    src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_061337_fd48b3f8-6b0c-40d8-91f0-27bb47dada0f.mp4"></video>
-  <video id="iconVidB" class="feed-video" muted playsinline preload="auto" crossorigin="anonymous"
-    src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_061337_fd48b3f8-6b0c-40d8-91f0-27bb47dada0f.mp4"></video>
+  <section class="panel">
+    <div class="topbar">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 64 64" aria-label="Logo Syntropy">
+          <defs>
+            <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7CFF3F"/>
+              <stop offset="100%" stop-color="#00D4E8"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="14" fill="#03080F" stroke="url(#sg)" stroke-width="2.5"/>
+          <path d="M44 18 H26 L18 26 L26 32 H38 L46 38 L38 46 H20" fill="none" stroke="url(#sg)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="44" cy="18" r="3.2" fill="#7CFF3F"/>
+          <circle cx="20" cy="46" r="3.2" fill="#00D4E8"/>
+        </svg>
+        <div>
+          <div class="brand-title">SYNTROPY</div>
+          <div class="brand-sub">INTELLIGENCE LAB</div>
+        </div>
+      </div>
+      <div class="pill">CSS 3D · 60 FPS</div>
+    </div>
 
-  <header class="hero-frame">
     <div class="hero-stage">
-      <div class="hero-media" aria-hidden="true">
-        <video id="heroVidA" class="hero-video" muted playsinline preload="auto" crossorigin="anonymous"
-          poster="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261205_061154_818fb339-eea3-4c90-abc3-5274eb8ef6c2.png&w=1080&q=85"
-          src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_061330_6f7ef758-7bc7-48b9-a65e-31c47deb6927.mp4"></video>
-        <video id="heroVidB" class="hero-video" muted playsinline preload="auto" crossorigin="anonymous" style="opacity:0"
-          src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_061330_6f7ef758-7bc7-48b9-a65e-31c47deb6927.mp4"></video>
-      </div>
+      <div class="badge-fast"><span class="dot"></span> Motor Ultraliviano · Cero Videos Pesados</div>
+      <h1>Defensa Serena para Escalar Hoy.</h1>
+      <p>Desliza sobre el escenario 3D para explorar las arquitecturas visuales listas para vender en cualquier teléfono Android sin consumir memoria ni batería.</p>
 
-      <div class="hero-copy">
-        <h1 class="hero-h1" aria-label="Defensa Serena para Equipos Ágiles.">
-          <span>Defensa Serena</span>
-          <span class="hero-h1-row">
-            <svg class="layers-icon" viewBox="0 0 75 80" aria-hidden="true">
-              <defs>
-                <linearGradient id="gButter" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#fbf3b8"/>
-                  <stop offset="100%" stop-color="#efdc84"/>
-                </linearGradient>
-                <linearGradient id="gIndigo" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#8c87ec"/>
-                  <stop offset="100%" stop-color="#6b66d4"/>
-                </linearGradient>
-                <linearGradient id="gLilac" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#c4c1fb"/>
-                  <stop offset="100%" stop-color="#9e99f0"/>
-                </linearGradient>
-              </defs>
-              <polygon points="2,58 37.5,72 73,58 73,63 37.5,77 2,63" fill="#e2cd6c"/>
-              <polygon points="37.5,44 73,58 37.5,72 2,58" fill="url(#gButter)"/>
-              <polygon points="2,42 37.5,56 73,42 73,47 37.5,61 2,47" fill="#5b56c2"/>
-              <polygon points="37.5,28 73,42 37.5,56 2,42" fill="url(#gIndigo)"/>
-              <polygon points="2,22 37.5,36 73,22 73,27 37.5,41 2,27" fill="#8a85e6"/>
-              <polygon points="37.5,8 73,22 37.5,36 2,22" fill="url(#gLilac)"/>
-            </svg>
-            <span>para Equipos Ágiles.</span>
-          </span>
-        </h1>
-
-        <a class="hero-contact" href="#contact" data-anchor="#contact">
-          <span class="arrow-circle" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-          </span>
-          <span>Contáctanos</span>
-          <span class="short-rule" aria-hidden="true"></span>
-        </a>
-        <div class="full-rule" aria-hidden="true"></div>
-
-        <p class="hero-desc">Syntropy Intelligence Lab ayuda a tu empresa a anticipar amenazas con monitoreo inteligente, software SaaS Nexus Ops Pro y ciberseguridad para lo que viene.</p>
-      </div>
-    </div>
-
-    <div class="tab tab-logo" aria-hidden="true"></div>
-    <div class="tab tab-right" aria-hidden="true"></div>
-    <div class="tab tab-crazy" aria-hidden="true"></div>
-    <div class="fillet f1" aria-hidden="true"></div>
-    <div class="fillet f2" aria-hidden="true"></div>
-    <div class="fillet f3" aria-hidden="true"></div>
-    <div class="fillet f4" aria-hidden="true"></div>
-    <div class="fillet f5" aria-hidden="true"></div>
-    <div class="fillet f6" aria-hidden="true"></div>
-
-    <a class="brand-logo" href="#top" data-anchor="#top">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 1.5c.6 5.6 4.9 9.9 10.5 10.5-5.6.6-9.9 4.9-10.5 10.5C11.4 16.9 7.1 12.6 1.5 12 7.1 11.4 11.4 7.1 12 1.5z"/></svg>
-      </span>
-      <span>SYNTROPY</span>
-    </a>
-
-    <nav class="nav-pill" aria-label="Principal">
-      <a href="#services" data-anchor="#services">Servicios</a>
-      <a href="#planes" data-anchor="#planes">Planes</a>
-      <a href="#partners" data-anchor="#partners">Aliados</a>
-      <a href="#contact" data-anchor="#contact">Contacto</a>
-    </nav>
-
-    <div class="top-actions">
-      <button type="button" class="top-pill pill-lang" aria-label="Idioma Español">
-        <span>Español</span>
-        <svg viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg>
-      </button>
-      <a class="top-pill pill-connect" href="#contact" data-anchor="#contact">
-        <span class="arrow-circle" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-        </span>
-        <span>Conectemos</span>
-      </a>
-    </div>
-
-    <div class="crazy-bar" role="group" aria-label="Modo intenso">
-      <span class="crazy-label">Modo Intenso</span>
-      <button type="button" class="crazy-btn" data-crazy="on" aria-pressed="true">On</button>
-      <button type="button" class="crazy-btn" data-crazy="off" aria-pressed="false">Off</button>
-    </div>
-  </header>
-
-  <section class="dark-panel partners-panel" id="partners">
-    <div class="panel-head partners-head">
-      <h2 class="panel-h2 partners-h2">Nuestros Aliados</h2>
-    </div>
-    <div class="panel-line partners-line" aria-hidden="true"></div>
-    <p class="panel-copy partners-copy">Trabajamos con líderes tecnológicos para construir organizaciones más sólidas, seguras y resilientes. Juntos hacemos que el software, el POS multimoneda y la seguridad sean más simples y efectivos.</p>
-    <a class="panel-link partners-link" id="contact" href="https://wa.me/584243022807" target="_blank" rel="noopener">
-      <span class="arrow-circle" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-      </span>
-      <span>WhatsApp (+58) 0424 302 2807</span>
-    </a>
-
-    <div class="marquee-wrap" aria-hidden="true">
-      <div class="marquee-track" id="marqueeTrack">
-        <div class="partner-card">
-          <svg viewBox="0 0 44 44" fill="#eceaf4"><path d="M22 4L10 23h10l-4 17 16-21H22l4-15z"/><path d="M30 8l-6 11h6l-3 10 9-12h-6l3-9z" opacity=".75"/></svg>
-          <span class="partner-word">zenith</span>
-        </div>
-        <div class="partner-card">
-          <svg viewBox="0 0 44 44" fill="none" stroke="#eceaf4" stroke-width="4.5" stroke-linecap="round"><path d="M8 22a14 14 0 1 1 7 12.1"/><path d="M14 22a8 8 0 1 1 4 6.9"/></svg>
-          <span class="partner-word">vexora</span>
-        </div>
-        <div class="partner-card">
-          <svg viewBox="0 0 44 44" fill="#eceaf4"><circle cx="22" cy="11" r="8"/><circle cx="22" cy="33" r="8"/><circle cx="11" cy="22" r="8"/><circle cx="33" cy="22" r="8"/><rect x="17" y="17" width="10" height="10" fill="#100c20"/></svg>
-          <span class="partner-word">solstice</span>
-        </div>
-        <div class="partner-card">
-          <svg viewBox="0 0 44 44" fill="#eceaf4"><path d="M22 6L6 38h10l6-12 6 12h10L22 6z"/><path d="M22 20l-4 8h8l-4-8z" opacity=".7"/></svg>
-          <span class="partner-word">cortrex</span>
-        </div>
-        <div class="partner-card">
-          <svg viewBox="0 0 44 44" fill="none" stroke="#eceaf4" stroke-width="5"><polygon points="22,5 37,13.5 37,30.5 22,39 7,30.5 7,13.5"/><circle cx="22" cy="22" r="5" fill="#eceaf4" stroke="none"/></svg>
-          <span class="partner-word">omnic</span>
+      <div class="stage3d-scene" id="scene3d">
+        <div class="stage3d-card float-on" id="card3d">
+          <div class="slab slab-back"></div>
+          <div class="slab slab-mid">
+            <div class="slab-title" id="mTitle">Bóveda Cyber 3D</div>
+            <div class="slab-sub" id="mSub">Ciberseguridad AES-256 + Embudo PNL</div>
+            <div class="slab-price" id="mPrice">Desde $210 USD</div>
+          </div>
+          <svg class="slab-front" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <linearGradient id="shieldG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#7CFF3F"/>
+                <stop offset="55%" stop-color="#00D4E8"/>
+                <stop offset="100%" stop-color="#0D2130"/>
+              </linearGradient>
+            </defs>
+            <path d="M50 6 L86 22 V52 C86 73 70 88 50 94 C30 88 14 73 14 52 V22 Z" fill="url(#shieldG)" stroke="#FFFFFF" stroke-width="3"/>
+            <path d="M34 51 L45 62 L68 38" fill="none" stroke="#03080F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
       </div>
+    </div>
+
+    <div class="hint-row">
+      <span>Arrastra el escudo o cambia de modelo:</span>
+      <button class="toggle-btn active" id="btnFloat" type="button">3D Auto: On</button>
     </div>
   </section>
 
-  <section class="dark-panel services-panel" id="services">
-    <div class="panel-head services-head">
-      <h2 class="panel-h2 services-h2">¿Cómo ayuda Syntropy?</h2>
+  <section class="panel">
+    <div class="eyebrow">Selector de Arquitectura</div>
+    <h2>3 Modelos Listos para tu Marca</h2>
+    <p class="desc">Cada plantilla está diseñada con principios PNL de claridad, anclaje de valor y cierre rápido por WhatsApp.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-model="cyber" type="button">01 · Bóveda Cyber 3D</button>
+      <button class="tab" data-model="pos" type="button">02 · Nexus POS Retail</button>
+      <button class="tab" data-model="ai" type="button">03 · Agencia IA & Marca</button>
     </div>
-    <div class="panel-line services-line" aria-hidden="true"></div>
-    <p class="panel-copy services-copy">Desde vigilancia 24/7 y auditoría con cifrado AES-256 hasta el sistema SaaS Nexus Ops Pro y neuromarketing de precisión: te damos control operativo total.</p>
-    <a class="panel-link services-link" href="#planes" data-anchor="#planes">
-      <span class="arrow-circle" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-      </span>
-      <span>Ver Planes y Precios</span>
-    </a>
-
-    <div class="cards-grid" id="cardsGrid">
-      <article class="service-card" tabindex="0">
-        <div class="card-face face-dark">
-          <div class="card-tab">/01</div>
-          <h3 class="card-title">Vigilancia 24/7</h3>
-          <a class="card-more" href="#planes" data-anchor="#planes">
-            <span class="arrow-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
-            <span>Saber más</span>
-          </a>
-        </div>
-        <div class="card-face face-fill" aria-hidden="true">
-          <div class="card-tab">/01</div>
-          <h3 class="card-title">Vigilancia 24/7</h3>
-          <p class="card-desc">Detectamos y neutralizamos amenazas con auditorías, hacking ético y cifrado AES-256.</p>
-          <a class="card-more" href="#planes" data-anchor="#planes">
-            <span class="arrow-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
-            <span>Saber más</span>
-          </a>
-        </div>
-        <canvas class="icon-canvas c1" data-x0="109" aria-hidden="true"></canvas>
-      </article>
-
-      <article class="service-card two-line" tabindex="0">
-        <div class="card-face face-dark">
-          <div class="card-tab">/02</div>
-          <h3 class="card-title">Nexus Ops Pro<br>SaaS &amp; POS</h3>
-          <a class="card-more" href="#planes" data-anchor="#planes">
-            <span class="arrow-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
-            <span>Saber más</span>
-          </a>
-        </div>
-        <div class="card-face face-fill" aria-hidden="true">
-          <div class="card-tab">/02</div>
-          <h3 class="card-title">Nexus Ops Pro<br>SaaS &amp; POS</h3>
-          <p class="card-desc">POS multimoneda ($ / Bs.), inventario crítico y cierres automáticos por WhatsApp.</p>
-          <a class="card-more" href="#planes" data-anchor="#planes">
-            <span class="arrow-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
-            <span>Saber más</span>
-          </a>
-        </div>
-        <canvas class="icon-canvas c2" data-x0="690" aria-hidden="true"></canvas>
-      </article>
-
-      <article class="service-card two-line" tabindex="0">
-        <div class="card-face face-dark">
-          <div class="card-tab">/03</div>
-          <h3 class="card-title">IA, Diseño &amp;<br>Pruebas Activas</h3>
-          <a class="card-more" href="#planes" data-anchor="#planes">
-            <span class="arrow-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
-            <span>Saber más</span>
-          </a>
-        </div>
-        <div class="card-face face-fill" aria-hidden="true">
-          <div class="card-tab">/03</div>
-          <h3 class="card-title">IA, Diseño &amp;<br>Pruebas Activas</h3>
-          <p class="card-desc">Decodificamos la psicología del cliente con IA + neuromarketing y software a medida.</p>
-          <a class="card-more" href="#planes" data-anchor="#planes">
-            <span class="arrow-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
-            <span>Saber más</span>
-          </a>
-        </div>
-        <canvas class="icon-canvas c3" data-x0="1280" aria-hidden="true"></canvas>
-      </article>
-    </div>
+    <div class="grid" style="margin-top:12px;" id="modelSpecs"></div>
   </section>
 
-  <section class="syntropy-panel" id="planes">
-    <div class="syntropy-top">
-      <div>
-        <div class="syntropy-kicker">SYNTROPY INTELLIGENCE LAB · SOLUCIONES INFORMÁTICAS INTEGRALES</div>
-        <h2 class="syntropy-title">Crecimiento Empresarial y Tarifas</h2>
-        <p class="syntropy-sub">Ecosistema completo de software a medida, sistemas POS Nexus Ops Pro, ciberseguridad avanzada, producción audiovisual y mercadeo con IA.</p>
-      </div>
-      <a class="wa-cta" href="https://wa.me/584243022807?text=Hola%20Syntropy%20Intelligence%20Lab%2C%20deseo%20informaci%C3%B3n%20sobre%20planes%20y%20servicios." target="_blank" rel="noopener">
-        <span>Cotizar por WhatsApp · (+58) 0424 302 2807</span>
-      </a>
-    </div>
-
-    <div class="tiers-grid">
-      <div class="tier-card">
-        <span class="tier-tag">FUNDACIÓN CONFIABLE</span>
-        <h3 class="tier-name">Microempresa</h3>
-        <ul class="tier-list">
-          <li>Mantenimiento: <strong>$33.30</strong></li>
-          <li>Logotipos: <strong>$15</strong></li>
-          <li>Creación de Imagen: <strong>$10</strong></li>
-        </ul>
-      </div>
-      <div class="tier-card">
-        <span class="tier-tag">EXPANSIÓN DE VISIBILIDAD</span>
-        <h3 class="tier-name">Pymes &amp; Start-Ups</h3>
-        <ul class="tier-list">
-          <li>Soporte Técnico: <strong>$77.70</strong></li>
-          <li>Capacitación: <strong>$22.20</strong></li>
-          <li>Anuncios Meta: <strong>$150 c/u</strong></li>
-        </ul>
-      </div>
-      <div class="tier-card">
-        <span class="tier-tag">RENDIMIENTO INTELIGENTE</span>
-        <h3 class="tier-name">Empresa Grande</h3>
-        <ul class="tier-list">
-          <li>IA + Neuromarketing: <strong>$150</strong></li>
-          <li>Mantenimiento: <strong>$33.00</strong></li>
-          <li>Ciberseguridad: <strong>$120</strong></li>
-        </ul>
-      </div>
-      <div class="tier-card">
-        <span class="tier-tag">ECONOMÍA Y PROTECCIÓN</span>
-        <h3 class="tier-name">Macro-Empresa</h3>
-        <ul class="tier-list">
-          <li>Neuroanálisis: <strong>$80</strong></li>
-          <li>Protección Integral: <strong>$90</strong></li>
-        </ul>
-      </div>
-      <div class="tier-card">
-        <span class="tier-tag">DOMINIO Y ECOSISTEMA</span>
-        <h3 class="tier-name">Macro-Corporación</h3>
-        <ul class="tier-list">
-          <li>Ecosistema Completo: <strong>$333.00</strong></li>
-          <li>Soporte Local 24/7: <strong>$33.30</strong></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="nexus-box">
-      <div class="syntropy-kicker">PLATAFORMA SAAS &amp; CONTROL OPERATIVO</div>
-      <h3 class="tier-name" style="font-size: calc(28 * var(--u));">Nexus Ops Pro</h3>
-      <div class="nexus-grid">
-        <div class="nexus-item">
-          <h4>Punto de Venta (POS) Multimoneda</h4>
-          <p>Facturación y control simultáneo en Dólares ($) y Bolívares (Bs.) con perfiles para Comida Rápida, Retail y Servicios.</p>
-        </div>
-        <div class="nexus-item">
-          <h4>Inventario, Auditoría y WhatsApp</h4>
-          <p>Alertas críticas de stock, cierre de caja auditado y envío automático de reportes operativos vía WhatsApp.</p>
-        </div>
-        <div class="nexus-item">
-          <h4>IA + Neuromarketing &amp; AES-256</h4>
-          <p>Decodificación psicológica para campañas de precisión, auditorías de ciberseguridad con cifrado AES-256 y soporte local 24/7.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="catalog-grid">
-      <div class="cat-card">
-        <h4>DISEÑO Y PRODUCCIÓN</h4>
-        <div class="cat-row"><span>Logotipos</span><span class="cat-price">$15</span></div>
-        <div class="cat-row"><span>Creación de Imagen</span><span class="cat-price">$10</span></div>
-        <div class="cat-row"><span>Pack Videos (3)</span><span class="cat-price">$15</span></div>
-        <div class="cat-row"><span>Sesión Fotográfica</span><span class="cat-price">$60</span></div>
-        <div class="cat-row"><span>Video Corporativo</span><span class="cat-price">$200</span></div>
-        <div class="cat-row"><span>Diseño Impreso</span><span class="cat-price">$30</span></div>
-      </div>
-      <div class="cat-card">
-        <h4>MERCADEO DIGITAL</h4>
-        <div class="cat-row"><span>Redes Sociales (Mes)</span><span class="cat-price">$150</span></div>
-        <div class="cat-row"><span>Campaña Meta / Ads</span><span class="cat-price">$120</span></div>
-        <div class="cat-row"><span>Neuromarketing</span><span class="cat-price">$80</span></div>
-        <div class="cat-row"><span>Consultoría Database</span><span class="cat-price">$25</span></div>
-      </div>
-      <div class="cat-card">
-        <h4>CIBERSEGURIDAD</h4>
-        <div class="cat-row"><span>Auditoría</span><span class="cat-price">$90</span></div>
-        <div class="cat-row"><span>Hacking Ético</span><span class="cat-price">$120</span></div>
-        <div class="cat-row"><span>Base de Datos</span><span class="cat-price">$70</span></div>
-        <div class="cat-row"><span>Servidores</span><span class="cat-price">$50</span></div>
-        <div class="cat-row"><span>Blindaje Correo</span><span class="cat-price">$30</span></div>
-        <div class="cat-row"><span>Mantenimiento</span><span class="cat-price">$60</span></div>
-      </div>
-      <div class="cat-card">
-        <h4>SOFTWARE &amp; FORMACIÓN</h4>
-        <div class="cat-row"><span>Sistemas POS / Inventario</span><span class="cat-price">Nexus Pro</span></div>
-        <div class="cat-row"><span>Software &amp; Apps a Medida</span><span class="cat-price">A medida</span></div>
-        <div class="cat-row"><span>Psicología / Neuromarketing</span><span class="cat-price">$15 c/u</span></div>
-        <div class="cat-row"><span>WhatsApp Directo</span><span class="cat-price">0424 302 2807</span></div>
-      </div>
-    </div>
+  <section class="panel">
+    <div class="eyebrow">Soluciones SaaS & Control</div>
+    <h2>Nexus Ops Pro (Multimoneda $/Bs.)</h2>
+    <p class="desc">Punto de venta adaptativo para Comida Rápida, Retail y Servicios con auditoría y cierre de caja directo a WhatsApp.</p>
+    <ul class="list">
+      <li><span>Sistema POS & Inventario Nexus</span><span>$150 USD</span></li>
+      <li><span>Auditoría de Ciberseguridad</span><span>$90 USD</span></li>
+      <li><span>Hacking Ético & Hardening</span><span>$120 USD</span></li>
+      <li><span>Campaña Meta Ads + IA</span><span>$120 USD</span></li>
+      <li><span>Neuromarketing / Conversión</span><span>$80 USD</span></li>
+      <li><span>Logotipo + Identidad Visual</span><span>$15 USD</span></li>
+    </ul>
   </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script>
-    (function () {
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!reduced) document.documentElement.classList.add('anim');
+  <section class="panel">
+    <div class="eyebrow">Cierre Directo</div>
+    <h2>Activa tu Proyecto Hoy</h2>
+    <p class="desc">Recibe asesoría directa, presupuesto personalizado en $/Bs. y despliegue prioritario de tu plataforma.</p>
+    <a class="cta-bar" href="https://wa.me/584243022807?text=Hola%20Syntropy%20Intelligence%20Lab,%20vi%20el%20Showcase%203D%20y%20quiero%20cotizar%20un%20modelo.">WhatsApp: (+58) 0424 302 2807</a>
+    <a class="cta-ghost" href="tel:+584243022807">Llamada Directa de Arquitectura</a>
+  </section>
 
-      let uPx = 1;
-      function updateUnit() {
-        const w = document.documentElement.clientWidth || window.innerWidth;
-        uPx = w > 820 ? (w / 1440) : Math.min(w / 390, 1.5);
-        document.documentElement.style.setProperty('--u', uPx + 'px');
-      }
-      updateUnit();
-      window.addEventListener('resize', updateUnit);
+  <div class="footer">Syntropy Intelligence Lab · Motor 3D Ligero Local-First (0 videos · 0 WebGL pesados)</div>
+</div>
 
-      let lenis = null;
-      if (!reduced && typeof Lenis !== 'undefined') {
-        lenis = new Lenis({ lerp: 0.067, wheelMultiplier: 1, smoothWheel: true });
-      }
-      document.querySelectorAll('[data-anchor]').forEach(el => {
-        el.addEventListener('click', e => {
-          const href = el.getAttribute('data-anchor');
-          if (!href) return;
-          e.preventDefault();
-          const target = href === '#top' ? 0 : document.querySelector(href);
-          if (lenis) lenis.scrollTo(target, { offset: -10 });
-          else if (target === 0) window.scrollTo({ top: 0, behavior: 'smooth' });
-          else if (target) target.scrollIntoView({ behavior: 'smooth' });
-        });
-      });
+<script>
+  const models = {
+    cyber: {
+      title: "Bóveda Cyber 3D",
+      sub: "Ciberseguridad AES-256 + Embudo PNL",
+      price: "Desde $210 USD",
+      specs: [
+        { tag: "Conversión", name: "Anclaje de Autoridad", text: "Estructura visual de alto impacto que elimina dudas técnicas antes del contacto.", val: "Alta" },
+        { tag: "Seguridad", name: "Hardening & Auditoría", text: "Blindaje de correo, servidores y bases de datos con cifrado AES-256.", val: "$90–$120" }
+      ]
+    },
+    pos: {
+      title: "Nexus POS Retail",
+      sub: "Punto de Venta $/Bs. + Alertas Críticas",
+      price: "Desde $150 USD",
+      specs: [
+        { tag: "Control", name: "Cierre de Caja Móvil", text: "Reportes automáticos de ventas y control total de stock en tiempo real.", val: "$150 USD" },
+        { tag: "Perfiles", name: "3 Rubros Listos", text: "Comida rápida, comercio retail y servicios técnicos con facturación dual.", val: "Incluido" }
+      ]
+    },
+    ai: {
+      title: "Agencia IA & Marca",
+      sub: "Neuromarketing + Captura de Leads",
+      price: "Desde $110 USD",
+      specs: [
+        { tag: "Identidad", name: "Marca & Contenido", text: "Logotipo, creación de imagen y pack de piezas listas para campañas Meta.", val: "$15–$120" },
+        { tag: "PNL", name: "Guiones de Cierre", text: "Secuencias persuasivas optimizadas para responder objeciones al instante.", val: "$80 USD" }
+      ]
+    }
+  };
 
-      document.querySelectorAll('.crazy-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.crazy-btn').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-        });
-      });
+  const mTitle = document.getElementById("mTitle");
+  const mSub = document.getElementById("mSub");
+  const mPrice = document.getElementById("mPrice");
+  const modelSpecs = document.getElementById("modelSpecs");
+  const card3d = document.getElementById("card3d");
+  const scene3d = document.getElementById("scene3d");
+  const btnFloat = document.getElementById("btnFloat");
 
-      const cards = Array.from(document.querySelectorAll('.service-card'));
-      const isTouch = window.matchMedia('(hover: none)').matches;
-      cards.forEach(card => {
-        card.addEventListener('click', e => {
-          if (isTouch) {
-            const wasOn = card.classList.contains('on');
-            if (wasOn && e.target.closest('a')) return;
-            e.preventDefault();
-            cards.forEach(c => c.classList.remove('on'));
-            if (!wasOn) card.classList.add('on');
-          }
-        });
-        card.addEventListener('keydown', e => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            const wasOn = card.classList.contains('on');
-            cards.forEach(c => c.classList.remove('on'));
-            if (!wasOn) card.classList.add('on');
-          }
-        });
-      });
+  function renderModel(key) {
+    const m = models[key] || models.cyber;
+    mTitle.textContent = m.title;
+    mSub.textContent = m.sub;
+    mPrice.textContent = m.price;
+    modelSpecs.innerHTML = m.specs.map(s =>
+      `<div class="card"><span class="tag">${s.tag}</span><h3>${s.name}</h3><p>${s.text}</p><div class="price">${s.val}</div></div>`
+    ).join("");
+  }
 
-      const track = document.getElementById('marqueeTrack');
-      const originals = Array.from(track.children);
-      for (let i = 0; i < 3; i++) {
-        originals.forEach(node => {
-          const clone = node.cloneNode(true);
-          clone.setAttribute('aria-hidden', 'true');
-          track.appendChild(clone);
-        });
-      }
-      let marqueeX = 0;
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderModel(btn.dataset.model);
+    });
+  });
 
-      const LOOP_E = 4.0;
-      const LOOP_X = 0.2;
-      const LOOP_RATE = 1.04;
+  let autoFloat = true;
+  btnFloat.addEventListener("click", () => {
+    autoFloat = !autoFloat;
+    btnFloat.textContent = autoFloat ? "3D Auto: On" : "3D Auto: Off";
+    btnFloat.classList.toggle("active", autoFloat);
+    card3d.classList.toggle("float-on", autoFloat);
+    if (!autoFloat) card3d.style.transform = "rotateX(0deg) rotateY(0deg)";
+  });
 
-      function LoopPair(vA, vB, onDraw) {
-        this.A = vA;
-        this.B = vB;
-        this.active = vA;
-        this.idle = vB;
-        this.fading = false;
-        this.w = 0;
-        this.onDraw = onDraw || null;
-        [vA, vB].forEach(v => {
-          v.addEventListener('loadedmetadata', () => {
-            v.playbackRate = LOOP_RATE;
-          });
-        });
-      }
-      LoopPair.prototype.start = function () {
-        this.A.currentTime = 0;
-        this.B.currentTime = 0;
-        this.A.playbackRate = LOOP_RATE;
-        this.B.playbackRate = LOOP_RATE;
-        this.A.play().catch(() => {});
-      };
-      LoopPair.prototype.tick = function () {
-        const a = this.active, b = this.idle;
-        if (!this.fading) {
-          if (a.paused && !a.ended) a.play().catch(() => {});
-          if (a.currentTime >= LOOP_E || a.ended) {
-            b.currentTime = 0;
-            b.playbackRate = LOOP_RATE;
-            b.play().catch(() => {});
-            this.fading = true;
-            this.w = 0;
-          }
-        }
-        if (this.fading) {
-          this.w = Math.min(1, Math.max(0, b.currentTime / LOOP_X));
-          if (b.currentTime >= LOOP_X || a.ended) {
-            a.pause();
-            a.currentTime = 0;
-            this.active = b;
-            this.idle = a;
-            this.fading = false;
-            this.w = 0;
-          }
-        }
-        if (this.onDraw) this.onDraw(this);
-      };
-      LoopPair.prototype.seekPhase = function (p) {
-        const pass = Math.floor(p / LOOP_E);
-        const ph = p % LOOP_E;
-        this.active = this.A;
-        this.idle = this.B;
-        if (pass > 0 && ph < LOOP_X) {
-          this.A.currentTime = LOOP_E + ph;
-          this.B.currentTime = ph;
-          this.w = ph / LOOP_X;
-        } else {
-          this.A.currentTime = ph;
-          this.w = 0;
-        }
-        if (this.onDraw) this.onDraw(this);
-      };
+  let dragging = false, startX = 0, startY = 0;
+  function applyTilt(dx, dy) {
+    const ry = Math.max(-24, Math.min(24, dx * 0.16));
+    const rx = Math.max(-18, Math.min(18, -dy * 0.14));
+    card3d.classList.remove("float-on");
+    card3d.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+  }
+  scene3d.addEventListener("pointerdown", e => {
+    dragging = true; startX = e.clientX; startY = e.clientY;
+  });
+  window.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    applyTilt(e.clientX - startX, e.clientY - startY);
+  });
+  window.addEventListener("pointerup", () => {
+    if (!dragging) return;
+    dragging = false;
+    card3d.style.transform = "";
+    if (autoFloat) card3d.classList.add("float-on");
+  });
 
-      const heroPair = new LoopPair(
-        document.getElementById('heroVidA'),
-        document.getElementById('heroVidB'),
-        pair => {
-          pair.active.style.zIndex = 1;
-          pair.active.style.opacity = 1;
-          pair.idle.style.zIndex = 2;
-          pair.idle.style.opacity = pair.w;
-        }
-      );
-
-      const iconPair = new LoopPair(
-        document.getElementById('iconVidA'),
-        document.getElementById('iconVidB')
-      );
-
-      const vsSrc = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.0,1.0); }`;
-      const fsSrc = `
-        precision mediump float;
-        varying vec2 uv;
-        uniform sampler2D uA, uB;
-        uniform vec4 crop;
-        uniform float w;
-        void main(){
-          vec2 t = crop.xy + uv * crop.zw;
-          vec3 c = mix(texture2D(uA, t).rgb, texture2D(uB, t).rgb, w);
-          vec3 bg = vec3(0.059, 0.045, 0.118);
-          float a = smoothstep(0.03, 0.15, distance(c, bg));
-          vec3 f = clamp((c - bg * (1.0 - a)) / max(a, 0.001), 0.0, 1.0);
-          gl_FragColor = vec4(f * a, a);
-        }`;
-
-      const iconRenderers = Array.from(document.querySelectorAll('.icon-canvas')).map(canvas => {
-        const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true });
-        if (!gl) return null;
-        const compile = (type, src) => {
-          const s = gl.createShader(type);
-          gl.shaderSource(s, src);
-          gl.compileShader(s);
-          return s;
-        };
-        const prog = gl.createProgram();
-        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
-        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
-        gl.linkProgram(prog);
-        gl.useProgram(prog);
-
-        const buf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-        const loc = gl.getAttribLocation(prog, 'p');
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-        const mkTex = unit => {
-          const t = gl.createTexture();
-          gl.activeTexture(gl.TEXTURE0 + unit);
-          gl.bindTexture(gl.TEXTURE_2D, t);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-          return t;
-        };
-        const tA = mkTex(0);
-        const tB = mkTex(1);
-        gl.uniform1i(gl.getUniformLocation(prog, 'uA'), 0);
-        gl.uniform1i(gl.getUniformLocation(prog, 'uB'), 1);
-
-        const x0 = parseFloat(canvas.dataset.x0 || '109');
-        gl.uniform4f(gl.getUniformLocation(prog, 'crop'), x0 / 1920, 282 / 1080, 520 / 1920, 520 / 1080);
-        const uW = gl.getUniformLocation(prog, 'w');
-
-        return {
-          canvas, gl, tA, tB, uW,
-          draw() {
-            const r = canvas.getBoundingClientRect();
-            const vh = window.innerHeight;
-            if (r.bottom < -50 || r.top > vh + 50) return;
-            const vA = iconPair.active;
-            if (vA.readyState < 2) return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            const sz = Math.max(1, Math.round(r.width * dpr));
-            if (canvas.width !== sz || canvas.height !== sz) {
-              canvas.width = sz;
-              canvas.height = sz;
-              gl.viewport(0, 0, sz, sz);
-            }
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, tA);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vA);
-
-            const vB = iconPair.w > 0 && iconPair.idle.readyState >= 2 ? iconPair.idle : vA;
-            gl.activeTexture(gl.TEXTURE1);
-            gl.bindTexture(gl.TEXTURE_2D, tB);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vB);
-
-            gl.uniform1f(uW, iconPair.w);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            canvas.classList.add('live');
-          }
-        };
-      }).filter(Boolean);
-
-      function drawIcons() { iconRenderers.forEach(r => r.draw()); }
-
-      function makeKeyframes(steps, transformFn) {
-        const total = steps.reduce((a, b) => a + b, 0);
-        let acc = 0;
-        const frames = [{ transform: transformFn(1) }];
-        steps.forEach(s => {
-          acc += s;
-          frames.push({ transform: transformFn(1 - acc / total) });
-        });
-        return frames;
-      }
-      const titleSteps = [13,63,69,66,57,47,40,32,26,22,17,13,10,7,5,3,1];
-      const cardSteps = [87,71,61,51,42,34,28,21,17,13,9,6,5,2,1];
-
-      function runTitleEntrance(panel) {
-        const head = panel.querySelector('.panel-head');
-        const copy = panel.querySelector('.panel-copy');
-        const link = panel.querySelector('.panel-link');
-        head.classList.add('in');
-        head.animate(makeKeyframes(titleSteps, t => `translateX(${(-491 * uPx * t).toFixed(2)}px)`), { duration: 530, fill: 'backwards' });
-        copy.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, delay: 330, fill: 'both' });
-        link.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, delay: 450, fill: 'both' });
-      }
-
-      function runCardEntrance(card, delay, distU) {
-        card.classList.add('in');
-        card.animate(makeKeyframes(cardSteps, t => `translateY(${(distU * uPx * t).toFixed(2)}px)`), { duration: 550, delay, fill: 'backwards' });
-      }
-
-      let partnersDone = false, servicesDone = false;
-      const cardsDone = [false, false, false];
-
-      function checkTriggers() {
-        if (reduced) return;
-        const w = document.documentElement.clientWidth || window.innerWidth;
-        const vh = window.innerHeight;
-        const isSmall = w <= 820;
-
-        const pPanel = document.getElementById('partners');
-        if (!partnersDone && pPanel.getBoundingClientRect().top < vh * (isSmall ? 0.6 : 0.25)) {
-          partnersDone = true;
-          runTitleEntrance(pPanel);
-        }
-
-        const sPanel = document.getElementById('services');
-        if (!isSmall) {
-          if (!servicesDone && sPanel.getBoundingClientRect().top < vh * 0.25) {
-            servicesDone = true;
-            runCardEntrance(cards[0], 0, 448);
-            setTimeout(() => runTitleEntrance(sPanel), 270);
-            runCardEntrance(cards[1], 333, 448);
-            runCardEntrance(cards[2], 667, 448);
-          }
-        } else {
-          if (!servicesDone && sPanel.getBoundingClientRect().top < vh * 0.6) {
-            servicesDone = true;
-            runTitleEntrance(sPanel);
-          }
-          cards.forEach((c, idx) => {
-            if (!cardsDone[idx] && c.getBoundingClientRect().top < vh * 0.92) {
-              cardsDone[idx] = true;
-              runCardEntrance(c, 0, 537.6);
-            }
-          });
-        }
-      }
-
-      window.__loops = { hero: heroPair, icons: iconPair, draw: drawIcons };
-
-      if (!reduced) {
-        heroPair.start();
-        iconPair.start();
-        let last = performance.now();
-        function frame(now) {
-          const dt = Math.min((now - last) / 1000, 0.1);
-          last = now;
-          if (lenis) lenis.raf(now);
-
-          marqueeX += 90 * uPx * dt;
-          const gap = ((document.documentElement.clientWidth || window.innerWidth) <= 820 ? 14 : 23) * uPx;
-          let setW = 0;
-          for (let i = 0; i < 5; i++) setW += track.children[i].offsetWidth + gap;
-          if (setW > 0 && marqueeX >= setW) marqueeX -= setW;
-          track.style.transform = `translate3d(${-marqueeX.toFixed(2)}px, 0, 0)`;
-
-          if (!window.__REC) {
-            heroPair.tick();
-            iconPair.tick();
-            drawIcons();
-          }
-          checkTriggers();
-          requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
-      } else {
-        heroPair.seekPhase(0);
-        iconPair.seekPhase(0);
-        drawIcons();
-        window.addEventListener('scroll', drawIcons, { passive: true });
-      }
-    })();
-  </script>
+  renderModel("cyber");
+</script>
 </body>
 </html>

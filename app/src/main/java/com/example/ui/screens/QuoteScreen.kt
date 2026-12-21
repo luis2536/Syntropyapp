@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Remove
@@ -96,6 +97,8 @@ fun QuoteScreen(
     onDismissBanner: () -> Unit,
     onGoToSolutions: () -> Unit,
     onSendWhatsApp: () -> Unit,
+    onSendEmail: () -> Unit,
+    onPitchCopied: (String) -> Unit,
     onShowQr: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -120,9 +123,10 @@ fun QuoteScreen(
         uiState.companyName,
         uiState.selectedPainPoint,
         uiState.quoteQuantities,
-        uiState.exchangeRateBs
+        uiState.exchangeRateBs,
+        uiState.globalDiscountPercent
     ) {
-        PnlSalesEngine.buildClosingPitch(
+        val base = PnlSalesEngine.buildClosingPitch(
             clientName = uiState.clientName,
             companyName = uiState.companyName,
             pain = uiState.selectedPainPoint,
@@ -131,6 +135,9 @@ fun QuoteScreen(
             totalBs = uiState.totalBs,
             exchangeRateBs = uiState.exchangeRateBs
         )
+        if (uiState.globalDiscountPercent > 0.0) {
+            "$base\n\n(Incluye descuento especial activo: ${String.format(Locale.US, "%.0f", uiState.globalDiscountPercent)}%)"
+        } else base
     }
 
     LazyColumn(
@@ -521,6 +528,7 @@ fun QuoteScreen(
                                         IconButton(
                                             onClick = {
                                                 clipboardManager.setText(AnnotatedString(script.response))
+                                                onPitchCopied(script.objection)
                                                 copiedNotice = "Guion ${idx + 1} copiado."
                                             }
                                         ) {
@@ -553,6 +561,38 @@ fun QuoteScreen(
                 border = BorderStroke(1.2.dp, ButterGold.copy(alpha = 0.45f))
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
+                    if (uiState.globalDiscountPercent > 0.0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Subtotal base", color = SoftLavender, fontSize = 13.sp)
+                            Text(
+                                text = "$${String.format(Locale.US, "%.2f", uiState.subtotalUsd)}",
+                                color = SoftLavender,
+                                fontSize = 13.sp,
+                                textDecoration = TextDecoration.LineThrough
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Descuento global activo (${String.format(Locale.US, "%.0f", uiState.globalDiscountPercent)}%)",
+                                color = LilacAccent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "-$${String.format(Locale.US, "%.2f", uiState.discountUsd)}",
+                                color = LilacAccent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -665,6 +705,7 @@ fun QuoteScreen(
                         OutlinedButton(
                             onClick = {
                                 clipboardManager.setText(AnnotatedString(pitchText))
+                                onPitchCopied("Pitch completo")
                                 copiedNotice = "Mensaje PNL completo copiado."
                             },
                             modifier = Modifier.weight(1f),
@@ -674,28 +715,41 @@ fun QuoteScreen(
                         ) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = LilacAccent, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Copiar Pitch", fontSize = 13.sp)
+                            Text("Copiar", fontSize = 13.sp)
+                        }
+                        OutlinedButton(
+                            onClick = onSendEmail,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quote_send_email_btn"),
+                            border = BorderStroke(1.dp, CyberCyan),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            shape = RoundedCornerShape(999.dp)
+                        ) {
+                            Icon(Icons.Rounded.Email, contentDescription = null, tint = CyberCyan, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Correo", fontSize = 13.sp)
                         }
                         OutlinedButton(
                             onClick = onShowQr,
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(0.9f)
                                 .testTag("quote_show_qr_btn"),
                             border = BorderStroke(1.dp, LilacAccent),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                             shape = RoundedCornerShape(999.dp)
                         ) {
                             Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = LilacAccent, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Ver QR", fontSize = 13.sp)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("QR", fontSize = 13.sp)
                         }
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "WhatsApp oficial: ${SyntropyCatalog.WHATSAPP_NUMBER_DISPLAY}",
+                        text = "WhatsApp: ${uiState.whatsappDisplay} · ${uiState.contactEmail}",
                         color = SoftLavender,
-                        fontSize = 12.sp
+                        fontSize = 11.5.sp
                     )
                 }
             }

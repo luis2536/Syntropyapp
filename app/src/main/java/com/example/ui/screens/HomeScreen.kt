@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -32,11 +35,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.model.PageModelTemplate
 import com.example.model.SyntropyCatalog
+import com.example.ui.components.FounderAuthorityCard
 import com.example.ui.components.Hero3DStageCard
+import com.example.ui.components.PageModelShowcaseCard
 import com.example.ui.components.PartnersMarqueePanel
 import com.example.ui.components.Service3DCard
 import com.example.ui.theme.ButterGold
+import com.example.ui.theme.CardOutline
 import com.example.ui.theme.DeepInk
 import com.example.ui.theme.LilacAccent
 import com.example.ui.theme.SoftLavender
@@ -47,6 +54,8 @@ import com.example.viewmodel.SyntropyUiState
 fun HomeScreen(
     uiState: SyntropyUiState,
     onCrazyModeChange: (Boolean) -> Unit,
+    onLogoSecretTap: () -> Unit,
+    onSelectPageModel: (PageModelTemplate, Boolean) -> Unit,
     onToggleServiceCard: (Int) -> Unit,
     onNavigateToSolutions: () -> Unit,
     onNavigateToQuote: () -> Unit,
@@ -64,15 +73,96 @@ fun HomeScreen(
         item {
             Hero3DStageCard(
                 crazyMode = uiState.crazyMode,
+                promoBannerText = uiState.promoBannerText,
+                globalDiscountPercent = uiState.globalDiscountPercent,
                 onCrazyModeChange = onCrazyModeChange,
+                onLogoSecretTap = onLogoSecretTap,
                 onContactClick = onNavigateToQuote,
                 onOpenWeb3D = onNavigateToWeb3D,
                 modifier = Modifier.widthIn(max = 640.dp)
             )
         }
 
+        // Showroom de Modelos Visuales 3D seleccionables (PNL + Precarga directa a Cotizador)
+        item {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 640.dp),
+                shape = RoundedCornerShape(26.dp),
+                color = VaultFrame,
+                border = BorderStroke(1.dp, CardOutline.copy(alpha = 0.35f))
+            ) {
+                Column(modifier = Modifier.padding(vertical = 22.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Text(
+                            text = "SHOWROOM DE MODELOS 3D",
+                            color = LilacAccent,
+                            fontSize = 11.sp,
+                            letterSpacing = 1.2.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Elige el estilo visual de tu plataforma",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Explora cada arquitectura optimizada para cargar rápido en cualquier teléfono y precárgala directo en tu presupuesto.",
+                            color = SoftLavender,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(SyntropyCatalog.pageModels, key = { it.id }) { model ->
+                            PageModelShowcaseCard(
+                                model = model,
+                                isSelected = uiState.selectedModelId == model.id,
+                                globalDiscountPercent = uiState.globalDiscountPercent,
+                                onPreview = { onSelectPageModel(model, false) },
+                                onQuoteModel = { onSelectPageModel(model, true) }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    OutlinedButton(
+                        onClick = onNavigateToWeb3D,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .testTag("home_open_showcase_btn"),
+                        border = BorderStroke(1.dp, ButterGold.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ViewInAr,
+                            contentDescription = "Abrir vista 3D interactiva",
+                            tint = ButterGold
+                        )
+                        Text(
+                            text = "Abrir Showcase 3D Ultraliviano",
+                            modifier = Modifier.padding(start = 8.dp),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             PartnersMarqueePanel(
+                whatsappDisplay = uiState.whatsappDisplay,
                 onWhatsAppClick = onOpenWhatsApp,
                 modifier = Modifier.widthIn(max = 640.dp)
             )
@@ -85,7 +175,8 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .widthIn(max = 640.dp),
                 shape = RoundedCornerShape(26.dp),
-                color = VaultFrame
+                color = VaultFrame,
+                border = BorderStroke(1.dp, CardOutline.copy(alpha = 0.3f))
             ) {
                 Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 26.dp)) {
                     Text(
@@ -95,7 +186,7 @@ fun HomeScreen(
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 14.dp),
-                        color = Color.White.copy(alpha = 0.25f)
+                        color = Color.White.copy(alpha = 0.2f)
                     )
                     Text(
                         text = "Desde monitoreo 24/7 y cifrado AES-256 hasta el ecosistema SaaS Nexus Ops Pro y neuromarketing: visibilidad y control total.",
@@ -118,7 +209,7 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(22.dp))
 
-                    // Direct Action Strip (Solutions + QR + Web 3D)
+                    // Direct Action Strip (Solutions + QR + Quote)
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = Color.White.copy(alpha = 0.05f),
@@ -183,6 +274,16 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        // Authority & Founder Card (Luis Silva — SSDS)
+        item {
+            FounderAuthorityCard(
+                contactEmail = uiState.contactEmail,
+                whatsappDisplay = uiState.whatsappDisplay,
+                onContactClick = onOpenWhatsApp,
+                modifier = Modifier.widthIn(max = 640.dp)
+            )
         }
 
         item { Spacer(modifier = Modifier.height(12.dp)) }

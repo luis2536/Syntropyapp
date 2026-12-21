@@ -40,6 +40,18 @@ interface SalesDao {
 }
 
 @Dao
+interface FunnelDao {
+    @Query("SELECT * FROM funnel_events ORDER BY createdAtMillis DESC")
+    fun observeAllEvents(): Flow<List<FunnelEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEvent(event: FunnelEventEntity): Long
+
+    @Query("DELETE FROM funnel_events")
+    suspend fun clearEvents()
+}
+
+@Dao
 interface AdminSettingsDao {
     @Query("SELECT * FROM admin_settings WHERE id = 1 LIMIT 1")
     fun observeSettings(): Flow<AdminSettingsEntity?>

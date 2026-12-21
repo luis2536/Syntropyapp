@@ -131,7 +131,7 @@ fun Web3DScreen(
                 color = VaultFrame.copy(alpha = 0.9f)
             ) {
                 Text(
-                    text = "WebGL 3D · Español",
+                    text = "Showcase 3D Ligero",
                     color = ButterGold,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)

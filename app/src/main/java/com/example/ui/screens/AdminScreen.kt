@@ -27,10 +27,14 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -70,6 +74,7 @@ import com.example.model.ServiceCategory
 import com.example.ui.components.AdminKpiGrid
 import com.example.ui.components.AdminRevenueBarChart
 import com.example.ui.components.BreakdownCard
+import com.example.ui.components.FunnelConversionCard
 import com.example.ui.theme.ButterGold
 import com.example.ui.theme.CardOutline
 import com.example.ui.theme.CyberCyan
@@ -111,6 +116,19 @@ fun AdminScreen(
     onDeleteSale: (Long) -> Unit,
     onExportCsv: () -> Unit,
     onSendExecutiveWhatsApp: () -> Unit,
+    onSaveStorefrontConfig: (
+        contactEmail: String,
+        whatsappDisplay: String,
+        promoBannerText: String,
+        globalDiscountText: String,
+        remoteEndpointUrl: String,
+        remoteApiToken: String
+    ) -> Unit,
+    onTestRemoteEndpoint: (String, String) -> Unit,
+    onPushConfigToRemote: (String, String) -> Unit,
+    onPullConfigFromRemote: (String, String) -> Unit,
+    onClearFunnel: () -> Unit,
+    onClose: () -> Unit,
     onDismissBanner: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -127,6 +145,7 @@ fun AdminScreen(
             errorText = uiState.adminPinError,
             onClearError = onClearPinError,
             onSubmit = onSetupPin,
+            onClose = onClose,
             modifier = modifier
         )
         return
@@ -138,6 +157,7 @@ fun AdminScreen(
             errorText = uiState.adminPinError,
             onClearError = onClearPinError,
             onUnlock = onUnlockPin,
+            onClose = onClose,
             modifier = modifier
         )
         return
@@ -286,7 +306,7 @@ fun AdminScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Key,
-                                    contentDescription = "Cambiar PIN",
+                                    contentDescription = "Cambiar clave",
                                     tint = LilacAccent
                                 )
                             }
@@ -298,6 +318,16 @@ fun AdminScreen(
                                     imageVector = Icons.Rounded.Lock,
                                     contentDescription = "Bloquear panel",
                                     tint = ButterGold
+                                )
+                            }
+                            IconButton(
+                                onClick = onClose,
+                                modifier = Modifier.testTag("admin_close_overlay_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Salir al modo público",
+                                    tint = Color.White
                                 )
                             }
                         }
@@ -396,6 +426,13 @@ fun AdminScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     AdminRevenueBarChart(analytics = uiState.analytics)
+                    FunnelConversionCard(funnel = uiState.analytics.funnel)
+                    TextButton(
+                        onClick = onClearFunnel,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Reiniciar contadores de embudo", color = SoftLavender, fontSize = 12.sp)
+                    }
                     BreakdownCard(
                         title = "Top Categorías (Cerradas)",
                         items = uiState.analytics.topCategories,
@@ -413,6 +450,18 @@ fun AdminScreen(
                     )
                 }
             }
+        }
+
+        // Control Comercial & Puerto Principal (Multi-cliente / Termux / Servidor HTTPS)
+        item {
+            StorefrontAndRemoteHubCard(
+                uiState = uiState,
+                onSaveConfig = onSaveStorefrontConfig,
+                onTestEndpoint = onTestRemoteEndpoint,
+                onPushConfig = onPushConfigToRemote,
+                onPullConfig = onPullConfigFromRemote,
+                modifier = Modifier.widthIn(max = 640.dp)
+            )
         }
 
         // Search & Filter Bar
@@ -527,6 +576,7 @@ private fun AdminPinSetupView(
     errorText: String?,
     onClearError: () -> Unit,
     onSubmit: (String, String) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var pin by remember { mutableStateOf("") }
@@ -550,6 +600,14 @@ private fun AdminPinSetupView(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    IconButton(onClick = onClose, modifier = Modifier.testTag("admin_setup_close_btn")) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Volver a la vista pública", tint = SoftLavender)
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(56.dp)
@@ -570,7 +628,7 @@ private fun AdminPinSetupView(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Crea tu PIN privado para proteger los datos de ventas y analíticas. Se guarda cifrado con salt aleatorio y PBKDF2 en tu dispositivo.",
+                    text = "Define tu clave privada alfanumérica para proteger ventas, embudo y puerto central. Se cifra con salt aleatorio y PBKDF2 en tu dispositivo (nunca en texto plano).",
                     color = SoftLavender,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
@@ -582,9 +640,9 @@ private fun AdminPinSetupView(
                         pin = it
                         onClearError()
                     },
-                    label = { Text("Nuevo PIN (mín. 4 caracteres)") },
+                    label = { Text("Nueva clave (mín. 4 caracteres)") },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -603,9 +661,9 @@ private fun AdminPinSetupView(
                         confirmPin = it
                         onClearError()
                     },
-                    label = { Text("Confirmar PIN") },
+                    label = { Text("Confirmar clave") },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -648,6 +706,7 @@ private fun AdminPinUnlockView(
     errorText: String?,
     onClearError: () -> Unit,
     onUnlock: (String) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var pin by remember { mutableStateOf("") }
@@ -670,6 +729,14 @@ private fun AdminPinUnlockView(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    IconButton(onClick = onClose, modifier = Modifier.testTag("admin_unlock_close_btn")) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Volver a la vista pública", tint = SoftLavender)
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(56.dp)
@@ -686,7 +753,7 @@ private fun AdminPinUnlockView(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Ingresa tu PIN para acceder al historial financiero, métricas PNL y control total de ventas.",
+                    text = "Ingresa tu clave privada para controlar embudo, precios, descuentos, correos y conexión al puerto principal.",
                     color = SoftLavender,
                     fontSize = 13.sp
                 )
@@ -697,9 +764,9 @@ private fun AdminPinUnlockView(
                         pin = it
                         onClearError()
                     },
-                    label = { Text("PIN Administrador") },
+                    label = { Text("Clave Administrador") },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1110,15 +1177,15 @@ private fun ChangePinDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VaultFrame,
-        title = { Text("Cambiar PIN Admin", color = Color.White) },
+        title = { Text("Cambiar Clave Admin", color = Color.White) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = currentPin,
                     onValueChange = { currentPin = it },
-                    label = { Text("PIN actual") },
+                    label = { Text("Clave actual") },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = LilacAccent, unfocusedBorderColor = CardOutline,
@@ -1128,9 +1195,9 @@ private fun ChangePinDialog(
                 OutlinedTextField(
                     value = newPin,
                     onValueChange = { newPin = it },
-                    label = { Text("Nuevo PIN (mín. 4)") },
+                    label = { Text("Nueva clave (mín. 4)") },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ButterGold, unfocusedBorderColor = CardOutline,
@@ -1140,9 +1207,9 @@ private fun ChangePinDialog(
                 OutlinedTextField(
                     value = confirmPin,
                     onValueChange = { confirmPin = it },
-                    label = { Text("Confirmar nuevo PIN") },
+                    label = { Text("Confirmar nueva clave") },
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = ButterGold, unfocusedBorderColor = CardOutline,
@@ -1166,3 +1233,204 @@ private fun ChangePinDialog(
         }
     )
 }
+
+@Composable
+private fun StorefrontAndRemoteHubCard(
+    uiState: SyntropyUiState,
+    onSaveConfig: (String, String, String, String, String, String) -> Unit,
+    onTestEndpoint: (String, String) -> Unit,
+    onPushConfig: (String, String) -> Unit,
+    onPullConfig: (String, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var email by remember(uiState.contactEmail) { mutableStateOf(uiState.contactEmail) }
+    var whatsapp by remember(uiState.whatsappDisplay) { mutableStateOf(uiState.whatsappDisplay) }
+    var promo by remember(uiState.promoBannerText) { mutableStateOf(uiState.promoBannerText) }
+    var discount by remember(uiState.globalDiscountPercent) {
+        mutableStateOf(
+            if (uiState.globalDiscountPercent % 1.0 == 0.0) uiState.globalDiscountPercent.toInt().toString()
+            else uiState.globalDiscountPercent.toString()
+        )
+    }
+    var endpoint by remember(uiState.remoteEndpointUrl) { mutableStateOf(uiState.remoteEndpointUrl) }
+    var token by remember(uiState.remoteApiToken) { mutableStateOf(uiState.remoteApiToken) }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = LilacAccent,
+        unfocusedBorderColor = CardOutline,
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        focusedLabelColor = LilacAccent,
+        unfocusedLabelColor = SoftLavender
+    )
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = VaultFrame,
+        border = BorderStroke(1.dp, CyberCyan.copy(alpha = 0.45f))
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Rounded.SettingsEthernet, contentDescription = null, tint = CyberCyan)
+                Column {
+                    Text(
+                        text = "CONTROL COMERCIAL & PUERTO PRINCIPAL",
+                        color = CyberCyan,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = "Configuración Dinámica Remota",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+            }
+            Text(
+                text = "Modifica promociones, descuento global, correo y WhatsApp, o conecta todas las apps al puerto externo de tu servidor/túnel HTTPS.",
+                color = SoftLavender,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = { Text("Correo oficial de presupuestos") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth().testTag("admin_cfg_email"),
+                colors = fieldColors
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = whatsapp,
+                    onValueChange = { whatsapp = it },
+                    label = { Text("WhatsApp display") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1.3f).testTag("admin_cfg_whatsapp"),
+                    colors = fieldColors
+                )
+                OutlinedTextField(
+                    value = discount,
+                    onValueChange = { discount = it },
+                    label = { Text("Desc. %") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(0.7f).testTag("admin_cfg_discount"),
+                    colors = fieldColors
+                )
+            }
+            OutlinedTextField(
+                value = promo,
+                onValueChange = { promo = it },
+                label = { Text("Banner PNL / Urgencia en Inicio") },
+                singleLine = false,
+                maxLines = 2,
+                modifier = Modifier.fillMaxWidth().testTag("admin_cfg_promo"),
+                colors = fieldColors
+            )
+
+            HorizontalDivider(color = Color.White.copy(alpha = 0.14f), modifier = Modifier.padding(vertical = 2.dp))
+
+            OutlinedTextField(
+                value = endpoint,
+                onValueChange = { endpoint = it },
+                label = { Text("URL Puerto Principal (https://...)") },
+                placeholder = { Text("https://tu-tunel-o-servidor.com") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth().testTag("admin_cfg_endpoint"),
+                colors = fieldColors
+            )
+            OutlinedTextField(
+                value = token,
+                onValueChange = { token = it },
+                label = { Text("Token Bearer opcional") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("admin_cfg_token"),
+                colors = fieldColors
+            )
+
+            uiState.remoteSyncStatus?.let { statusText ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = VaultElevated,
+                    border = BorderStroke(1.dp, CyberCyan.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = statusText,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { onSaveConfig(email, whatsapp, promo, discount, endpoint, token) },
+                    modifier = Modifier.weight(1f).testTag("admin_cfg_save_btn"),
+                    colors = ButtonDefaults.buttonColors(containerColor = ButterGold, contentColor = DeepInk),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text("Guardar", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = { onTestEndpoint(endpoint, token) },
+                    modifier = Modifier.weight(1f).testTag("admin_cfg_test_btn"),
+                    border = BorderStroke(1.dp, CyberCyan),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text("Probar", fontSize = 13.sp)
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { onPushConfig(endpoint, token) },
+                    modifier = Modifier.weight(1f).testTag("admin_cfg_push_btn"),
+                    border = BorderStroke(1.dp, LilacAccent),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = LilacAccent, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Publicar", fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = { onPullConfig(endpoint, token) },
+                    modifier = Modifier.weight(1f).testTag("admin_cfg_pull_btn"),
+                    border = BorderStroke(1.dp, WhatsAppGreen),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = WhatsAppGreen),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Descargar", fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+

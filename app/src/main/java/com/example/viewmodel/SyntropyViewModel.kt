@@ -3,13 +3,18 @@ package com.example.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.FunnelEventEntity
+import com.example.data.FunnelEventType
 import com.example.data.PaymentMethod
+import com.example.data.RemoteConfigPayload
+import com.example.data.RemoteSyncClient
 import com.example.data.SaleRecordEntity
 import com.example.data.SaleStatus
 import com.example.data.SalesAnalytics
 import com.example.data.SalesAnalyticsCalculator
 import com.example.data.SalesRepository
 import com.example.model.GrowthTier
+import com.example.model.PageModelTemplate
 import com.example.model.PnlPainPoint
 import com.example.model.PnlSalesEngine
 import com.example.model.ServiceCatalogItem
@@ -29,14 +34,15 @@ enum class AppTab(val label: String) {
     INICIO("Inicio"),
     SOLUCIONES("Planes"),
     COTIZADOR("Cotizar"),
-    WEB_3D("Web 3D"),
-    ADMIN("Admin")
+    SHOWCASE("Showcase")
 }
 
 data class SyntropyUiState(
     val currentTab: AppTab = AppTab.INICIO,
+    val isAdminOverlayOpen: Boolean = false,
     val crazyMode: Boolean = true,
     val activeServiceIndex: Int? = null,
+    val selectedModelId: String = SyntropyCatalog.pageModels.first().id,
     val selectedCategory: ServiceCategory? = null,
     val selectedNexusProfile: String = "Retail",
     val quoteQuantities: Map<String, Int> = mapOf("sw_pos" to 1),
@@ -46,10 +52,15 @@ data class SyntropyUiState(
     val selectedPainPoint: PnlPainPoint = PnlPainPoint.VENTAS,
     val selectedPaymentMethod: PaymentMethod = PaymentMethod.ZELLE,
     val exchangeRateBs: Double = 60.0,
+    val contactEmail: String = SyntropyCatalog.DEFAULT_EMAIL,
+    val whatsappDisplay: String = SyntropyCatalog.WHATSAPP_NUMBER_DISPLAY,
+    val whatsappUrl: String = SyntropyCatalog.WHATSAPP_URL,
+    val promoBannerText: String = "Cupos limitados esta semana · Diagnóstico + Cierre PNL prioritario",
+    val globalDiscountPercent: Double = 0.0,
     val showQrDialog: Boolean = false,
     val statusBanner: String? = null,
 
-    // Admin Local-First State
+    // Admin Local-First & Remote Hub State
     val isAdminSettingsLoaded: Boolean = false,
     val isAdminPinConfigured: Boolean = false,
     val isAdminUnlocked: Boolean = false,
@@ -58,7 +69,11 @@ data class SyntropyUiState(
     val failedPinAttempts: Int = 0,
     val adminLockoutUntilMillis: Long = 0L,
     val monthlyGoalUsd: Double = 2500.0,
+    val remoteEndpointUrl: String = "",
+    val remoteApiToken: String = "",
+    val remoteSyncStatus: String? = null,
     val salesRecords: List<SaleRecordEntity> = emptyList(),
+    val funnelEvents: List<FunnelEventEntity> = emptyList(),
     val analytics: SalesAnalytics = SalesAnalytics(),
     val adminSearchQuery: String = "",
     val adminStatusFilter: SaleStatus? = null
@@ -69,8 +84,14 @@ data class SyntropyUiState(
             else SyntropyCatalog.catalogItems.find { it.id == id }?.let { it to qty }
         }
 
-    val totalUsd: Double
+    val subtotalUsd: Double
         get() = selectedItems.sumOf { (item, qty) -> item.priceUsd * qty }
+
+    val discountUsd: Double
+        get() = (subtotalUsd * (globalDiscountPercent.coerceIn(0.0, 50.0) / 100.0))
+
+    val totalUsd: Double
+        get() = (subtotalUsd - discountUsd).coerceAtLeast(0.0)
 
     val totalBs: Double
         get() = totalUsd * exchangeRateBs
@@ -104,6 +125,9 @@ class SyntropyViewModel(
     )
     val uiState: StateFlow<SyntropyUiState> = _uiState.asStateFlow()
 
+    private var secretTapCount = 0
+    private var lastSecretTapMs = 0L
+
     init {
         if (repository != null) {
             observePersistence(repository)
@@ -115,13 +139,19 @@ class SyntropyViewModel(
             repo.adminSettings.collect { settings ->
                 _uiState.update { state ->
                     val goal = settings?.monthlyGoalUsd ?: state.monthlyGoalUsd
-                    val rate = settings?.defaultRateBs ?: state.exchangeRateBs
                     state.copy(
                         isAdminSettingsLoaded = true,
                         isAdminPinConfigured = settings != null && settings.pinHashBase64.isNotBlank(),
                         monthlyGoalUsd = goal,
-                        exchangeRateBs = rate,
-                        analytics = SalesAnalyticsCalculator.compute(state.salesRecords, goal)
+                        exchangeRateBs = settings?.defaultRateBs ?: state.exchangeRateBs,
+                        contactEmail = settings?.contactEmail ?: state.contactEmail,
+                        whatsappDisplay = settings?.whatsappDisplay ?: state.whatsappDisplay,
+                        whatsappUrl = settings?.whatsappUrl ?: state.whatsappUrl,
+                        promoBannerText = settings?.promoBannerText ?: state.promoBannerText,
+                        globalDiscountPercent = settings?.globalDiscountPercent ?: state.globalDiscountPercent,
+                        remoteEndpointUrl = settings?.remoteEndpointUrl ?: state.remoteEndpointUrl,
+                        remoteApiToken = settings?.remoteApiToken ?: state.remoteApiToken,
+                        analytics = SalesAnalyticsCalculator.compute(state.salesRecords, goal, state.funnelEvents)
                     )
                 }
             }
@@ -131,15 +161,79 @@ class SyntropyViewModel(
                 _uiState.update { state ->
                     state.copy(
                         salesRecords = records,
-                        analytics = SalesAnalyticsCalculator.compute(records, state.monthlyGoalUsd)
+                        analytics = SalesAnalyticsCalculator.compute(records, state.monthlyGoalUsd, state.funnelEvents)
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            repo.allFunnelEvents.collect { events ->
+                _uiState.update { state ->
+                    state.copy(
+                        funnelEvents = events,
+                        analytics = SalesAnalyticsCalculator.compute(state.salesRecords, state.monthlyGoalUsd, events)
                     )
                 }
             }
         }
     }
 
+    /**
+     * Hidden Admin gesture: 5 rapid taps on the Syntropy logo mark open the private Admin panel.
+     */
+    fun onLogoSecretTap(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastSecretTapMs > 2200L) {
+            secretTapCount = 1
+        } else {
+            secretTapCount++
+        }
+        lastSecretTapMs = now
+        if (secretTapCount >= 5) {
+            secretTapCount = 0
+            _uiState.update { it.copy(isAdminOverlayOpen = true, adminPinError = null) }
+            return true
+        }
+        return false
+    }
+
+    fun closeAdminOverlay() {
+        _uiState.update { it.copy(isAdminOverlayOpen = false, isAdminUnlocked = false, adminPinError = null) }
+    }
+
     fun selectTab(tab: AppTab) {
         _uiState.update { it.copy(currentTab = tab, statusBanner = null) }
+        if (tab == AppTab.COTIZADOR) {
+            trackFunnel(FunnelEventType.START_QUOTE, "Tab Cotizador")
+        }
+    }
+
+    fun selectPageModel(model: PageModelTemplate, goToQuote: Boolean = false) {
+        val preloaded = model.preloadItems.associateWith { 1 }
+        _uiState.update { state ->
+            state.copy(
+                selectedModelId = model.id,
+                selectedPainPoint = if (goToQuote) model.painPoint else state.selectedPainPoint,
+                quoteQuantities = if (goToQuote) preloaded else state.quoteQuantities,
+                currentTab = if (goToQuote) AppTab.COTIZADOR else state.currentTab
+            )
+        }
+        trackFunnel(if (goToQuote) FunnelEventType.START_QUOTE else FunnelEventType.VIEW_MODEL, model.title)
+    }
+
+    fun trackFunnel(type: FunnelEventType, detail: String = "") {
+        val repo = repository ?: return
+        viewModelScope.launch {
+            repo.recordFunnelEvent(type, detail)
+        }
+    }
+
+    fun clearFunnelEvents() {
+        val repo = repository ?: return
+        viewModelScope.launch {
+            repo.clearFunnelEvents()
+            _uiState.update { it.copy(statusBanner = "Eventos de embudo reiniciados.") }
+        }
     }
 
     fun clearStatusBanner() {
@@ -222,6 +316,7 @@ class SyntropyViewModel(
             }
             state.copy(quoteQuantities = nextMap, currentTab = AppTab.COTIZADOR)
         }
+        trackFunnel(FunnelEventType.START_QUOTE, tier.name)
     }
 
     fun clearQuote() {
@@ -259,7 +354,7 @@ class SyntropyViewModel(
 
     fun buildPnlPitchText(): String {
         val state = _uiState.value
-        return PnlSalesEngine.buildClosingPitch(
+        val pitch = PnlSalesEngine.buildClosingPitch(
             clientName = state.clientName,
             companyName = state.companyName,
             pain = state.selectedPainPoint,
@@ -268,11 +363,15 @@ class SyntropyViewModel(
             totalBs = state.totalBs,
             exchangeRateBs = state.exchangeRateBs
         )
+        return if (state.globalDiscountPercent > 0.0) {
+            "$pitch\n\n(Incluye descuento especial activo: ${String.format(Locale.US, "%.0f", state.globalDiscountPercent)}%)"
+        } else pitch
     }
 
     fun buildWhatsAppUrl(): String {
+        trackFunnel(FunnelEventType.SEND_WHATSAPP, _uiState.value.selectedPainPoint.angleTag)
         val encoded = URLEncoder.encode(buildPnlPitchText(), "UTF-8").replace("+", "%20")
-        return "${SyntropyCatalog.WHATSAPP_URL}?text=$encoded"
+        return "${_uiState.value.whatsappUrl}?text=$encoded"
     }
 
     fun saveQuoteToLedger(status: SaleStatus) {
@@ -309,8 +408,12 @@ class SyntropyViewModel(
         )
         viewModelScope.launch {
             repo.insertSale(record)
+            repo.recordFunnelEvent(
+                if (status == SaleStatus.CERRADA) FunnelEventType.CLOSE_SALE else FunnelEventType.SAVE_LEAD,
+                record.companyName
+            )
             _uiState.update {
-                it.copy(statusBanner = "Operación guardada en Control Admin (${status.label}).")
+                it.copy(statusBanner = "Presupuesto enviado al sistema (${status.label}).")
             }
         }
     }
@@ -320,11 +423,11 @@ class SyntropyViewModel(
     fun setupAdminPin(pin: String, confirmPin: String) {
         val cleanPin = pin.trim()
         if (cleanPin.length < 4) {
-            _uiState.update { it.copy(adminPinError = "El PIN debe tener mínimo 4 caracteres.") }
+            _uiState.update { it.copy(adminPinError = "La clave debe tener mínimo 4 caracteres.") }
             return
         }
         if (cleanPin != confirmPin.trim()) {
-            _uiState.update { it.copy(adminPinError = "Los PIN no coinciden.") }
+            _uiState.update { it.copy(adminPinError = "Las claves no coinciden.") }
             return
         }
         val repo = repository ?: return
@@ -380,7 +483,7 @@ class SyntropyViewModel(
                 val msg = if (lockout > 0L) {
                     "Demasiados intentos. Bloqueo de seguridad por 30s."
                 } else {
-                    "PIN incorrecto ($fails/5)."
+                    "Clave incorrecta ($fails/5)."
                 }
                 _uiState.update {
                     it.copy(
@@ -397,7 +500,7 @@ class SyntropyViewModel(
     fun changeAdminPin(currentPin: String, newPin: String, confirmNewPin: String, onSuccess: () -> Unit) {
         val cleanNew = newPin.trim()
         if (cleanNew.length < 4) {
-            _uiState.update { it.copy(adminPinError = "El nuevo PIN debe tener mínimo 4 caracteres.") }
+            _uiState.update { it.copy(adminPinError = "La nueva clave debe tener mínimo 4 caracteres.") }
             return
         }
         if (cleanNew != confirmNewPin.trim()) {
@@ -422,13 +525,13 @@ class SyntropyViewModel(
                     it.copy(
                         isAdminBusy = false,
                         adminPinError = null,
-                        statusBanner = "PIN de administrador actualizado."
+                        statusBanner = "Clave de administrador actualizada."
                     )
                 }
                 onSuccess()
             } else {
                 _uiState.update {
-                    it.copy(isAdminBusy = false, adminPinError = "El PIN actual no es correcto.")
+                    it.copy(isAdminBusy = false, adminPinError = "La clave actual no es correcta.")
                 }
             }
         }
@@ -456,6 +559,106 @@ class SyntropyViewModel(
         val repo = repository ?: return
         viewModelScope.launch {
             repo.updateMonthlyGoal(parsed)
+        }
+    }
+
+    fun saveStorefrontConfig(
+        contactEmail: String,
+        whatsappDisplay: String,
+        promoBannerText: String,
+        globalDiscountText: String,
+        remoteEndpointUrl: String,
+        remoteApiToken: String
+    ) {
+        val repo = repository ?: return
+        val discount = globalDiscountText.replace(',', '.').toDoubleOrNull()?.coerceIn(0.0, 50.0) ?: 0.0
+        val cleanEndpoint = if (remoteEndpointUrl.isBlank()) "" else RemoteSyncClient.validateEndpointUrl(remoteEndpointUrl)
+        if (remoteEndpointUrl.isNotBlank() && cleanEndpoint == null) {
+            _uiState.update {
+                it.copy(remoteSyncStatus = "URL inválida. Usa https:// o http://servidor:puerto")
+            }
+            return
+        }
+        viewModelScope.launch {
+            repo.saveStorefrontConfig(
+                monthlyGoalUsd = _uiState.value.monthlyGoalUsd,
+                defaultRateBs = _uiState.value.exchangeRateBs,
+                contactEmail = contactEmail,
+                whatsappDisplay = whatsappDisplay,
+                promoBannerText = promoBannerText,
+                globalDiscountPercent = discount,
+                remoteEndpointUrl = cleanEndpoint ?: "",
+                remoteApiToken = remoteApiToken
+            )
+            _uiState.update {
+                it.copy(
+                    remoteSyncStatus = "Configuración guardada localmente.",
+                    statusBanner = "Configuración comercial actualizada."
+                )
+            }
+        }
+    }
+
+    fun testRemoteEndpoint(url: String, token: String) {
+        _uiState.update { it.copy(remoteSyncStatus = "Probando conexión al puerto principal...") }
+        viewModelScope.launch {
+            val result = RemoteSyncClient.testConnection(url, token)
+            _uiState.update { state ->
+                state.copy(
+                    remoteSyncStatus = result.fold(
+                        onSuccess = { msg -> "OK: $msg" },
+                        onFailure = { err -> "Error: ${err.message ?: "No reachable"}" }
+                    )
+                )
+            }
+        }
+    }
+
+    fun pushConfigToRemote(url: String, token: String) {
+        val s = _uiState.value
+        val payload = RemoteConfigPayload(
+            monthlyGoalUsd = s.monthlyGoalUsd,
+            defaultRateBs = s.exchangeRateBs,
+            contactEmail = s.contactEmail,
+            whatsappDisplay = s.whatsappDisplay,
+            whatsappUrl = s.whatsappUrl,
+            promoBannerText = s.promoBannerText,
+            globalDiscountPercent = s.globalDiscountPercent
+        )
+        _uiState.update { it.copy(remoteSyncStatus = "Publicando configuración al servidor...") }
+        viewModelScope.launch {
+            val result = RemoteSyncClient.pushConfig(url, token, payload)
+            _uiState.update { state ->
+                state.copy(
+                    remoteSyncStatus = result.fold(
+                        onSuccess = { ok -> if (ok) "Configuración publicada al puerto principal." else "Servidor no confirmó la publicación." },
+                        onFailure = { err -> "Error al publicar: ${err.message}" }
+                    )
+                )
+            }
+        }
+    }
+
+    fun pullConfigFromRemote(url: String, token: String) {
+        val repo = repository ?: return
+        _uiState.update { it.copy(remoteSyncStatus = "Sincronizando configuración remota...") }
+        viewModelScope.launch {
+            val result = RemoteSyncClient.pullConfig(url, token)
+            result.onSuccess { cfg ->
+                repo.saveStorefrontConfig(
+                    monthlyGoalUsd = cfg.monthlyGoalUsd,
+                    defaultRateBs = cfg.defaultRateBs,
+                    contactEmail = cfg.contactEmail,
+                    whatsappDisplay = cfg.whatsappDisplay,
+                    promoBannerText = cfg.promoBannerText,
+                    globalDiscountPercent = cfg.globalDiscountPercent,
+                    remoteEndpointUrl = url,
+                    remoteApiToken = token
+                )
+                _uiState.update { it.copy(remoteSyncStatus = "Configuración descargada y aplicada.") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(remoteSyncStatus = "Error al sincronizar: ${err.message}") }
+            }
         }
     }
 
@@ -498,6 +701,9 @@ class SyntropyViewModel(
         val repo = repository ?: return
         viewModelScope.launch {
             repo.updateStatusAndPayment(id, status, paymentMethod)
+            if (status == SaleStatus.CERRADA) {
+                repo.recordFunnelEvent(FunnelEventType.CLOSE_SALE, "ID #$id")
+            }
         }
     }
 
@@ -511,7 +717,7 @@ class SyntropyViewModel(
     fun buildCsvExportText(): String = SalesAnalyticsCalculator.formatCsv(_uiState.value.salesRecords)
 
     fun buildExecutiveReportUrl(): String = SalesAnalyticsCalculator.buildExecutiveWhatsAppUrl(
-        basePhoneUrl = SyntropyCatalog.WHATSAPP_URL,
+        basePhoneUrl = _uiState.value.whatsappUrl,
         analytics = _uiState.value.analytics,
         monthlyGoalUsd = _uiState.value.monthlyGoalUsd
     )

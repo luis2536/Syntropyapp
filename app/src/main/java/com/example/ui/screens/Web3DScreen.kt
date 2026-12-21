@@ -24,6 +24,7 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +49,16 @@ fun Web3DScreen(
     var loadProgress by remember { mutableIntStateOf(0) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
+    DisposableEffect(Unit) {
+        onDispose {
+            webViewRef?.apply {
+                stopLoading()
+                destroy()
+            }
+            webViewRef = null
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(
             modifier = Modifier
@@ -64,8 +74,9 @@ fun Web3DScreen(
                         javaScriptEnabled = true
                         domStorageEnabled = true
                         allowFileAccess = true
+                        allowContentAccess = false
                         mediaPlaybackRequiresUserGesture = false
-                        mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         useWideViewPort = true
                         loadWithOverviewMode = true
                     }
@@ -79,14 +90,16 @@ fun Web3DScreen(
                             view: WebView?,
                             request: WebResourceRequest?
                         ): Boolean {
-                            val url = request?.url?.toString() ?: return false
+                            val url = request?.url?.toString() ?: return true
+                            if (url.startsWith("file:///android_asset/")) {
+                                return false
+                            }
                             if (url.startsWith("https://wa.me/") || url.startsWith("tel:")) {
                                 runCatching {
                                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 }
-                                return true
                             }
-                            return false
+                            return true
                         }
                     }
                     loadUrl("file:///android_asset/index.html")

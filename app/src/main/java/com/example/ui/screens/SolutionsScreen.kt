@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -464,33 +465,44 @@ private fun CatalogItemRow(
                 IconButton(
                     onClick = onAdd,
                     modifier = Modifier
-                        .size(40.dp)
-                        .background(LilacAccent, CircleShape)
+                        .minimumInteractiveComponentSize()
                         .testTag("add_item_${item.id}")
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Agregar ${item.name}",
-                        tint = DeepInk
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(LilacAccent, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Agregar ${item.name}",
+                            tint = DeepInk
+                        )
+                    }
                 }
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     IconButton(
                         onClick = onDecrement,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(VaultElevated, CircleShape)
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Remove,
-                            contentDescription = "Quitar ${item.name}",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(VaultElevated, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Remove,
+                                contentDescription = "Quitar ${item.name}",
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                     Text(
                         text = quantity.toString(),
@@ -500,16 +512,21 @@ private fun CatalogItemRow(
                     )
                     IconButton(
                         onClick = onAdd,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(ButterGold, CircleShape)
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Sumar ${item.name}",
-                            tint = DeepInk,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(ButterGold, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "Sumar ${item.name}",
+                                tint = DeepInk,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }

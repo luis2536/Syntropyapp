@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.ViewInAr
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Layers
@@ -32,14 +34,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.SalesRepository
+import com.example.data.SyntropyDatabase
 import com.example.model.SyntropyCatalog
 import com.example.ui.components.WhatsAppQrDialog
+import com.example.ui.screens.AdminScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.QuoteScreen
 import com.example.ui.screens.SolutionsScreen
@@ -50,10 +56,10 @@ import com.example.ui.theme.LilacAccent
 import com.example.ui.theme.PageWhite
 import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SyntropyLabTheme
-import com.example.ui.theme.VaultElevated
 import com.example.ui.theme.VaultFrame
 import com.example.viewmodel.AppTab
 import com.example.viewmodel.SyntropyViewModel
+import com.example.viewmodel.SyntropyViewModelFactory
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,15 +74,30 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun SyntropyApp(
-    viewModel: SyntropyViewModel = viewModel()
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+fun SyntropyApp() {
     val context = LocalContext.current
+    val factory = remember(context) {
+        val db = SyntropyDatabase.getInstance(context)
+        val repo = SalesRepository(db.salesDao(), db.adminSettingsDao())
+        SyntropyViewModelFactory(repo)
+    }
+    val viewModel: SyntropyViewModel = viewModel(factory = factory)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     fun openUrl(url: String) {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
+    fun shareCsv(csvContent: String) {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_SUBJECT, "Reporte Ventas Syntropy Lab")
+            putExtra(Intent.EXTRA_TEXT, csvContent)
+        }
+        runCatching {
+            context.startActivity(Intent.createChooser(sendIntent, "Exportar reporte CSV"))
         }
     }
 
@@ -112,12 +133,14 @@ fun SyntropyApp(
                         AppTab.SOLUCIONES -> Icons.Rounded.Layers
                         AppTab.COTIZADOR -> Icons.Rounded.Calculate
                         AppTab.WEB_3D -> Icons.Rounded.ViewInAr
+                        AppTab.ADMIN -> Icons.Rounded.AdminPanelSettings
                     }
                     val unselectedIcon = when (tab) {
                         AppTab.INICIO -> Icons.Outlined.Home
                         AppTab.SOLUCIONES -> Icons.Outlined.Layers
                         AppTab.COTIZADOR -> Icons.Outlined.Calculate
                         AppTab.WEB_3D -> Icons.Outlined.ViewInAr
+                        AppTab.ADMIN -> Icons.Outlined.AdminPanelSettings
                     }
 
                     NavigationBarItem(
@@ -148,7 +171,7 @@ fun SyntropyApp(
                                 )
                             }
                         },
-                        label = { Text(tab.label) },
+                        label = { Text(tab.label, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = DeepInk,
                             selectedTextColor = LilacAccent,
@@ -190,17 +213,41 @@ fun SyntropyApp(
 
                     AppTab.COTIZADOR -> QuoteScreen(
                         uiState = uiState,
+                        onClientNameChange = viewModel::updateClientName,
                         onCompanyNameChange = viewModel::updateCompanyName,
+                        onClientPhoneChange = viewModel::updateClientPhone,
                         onExchangeRateChange = viewModel::updateExchangeRate,
+                        onSelectPainPoint = viewModel::selectPainPoint,
+                        onSelectPaymentMethod = viewModel::selectPaymentMethod,
                         onAddItem = viewModel::addItem,
                         onDecrementItem = viewModel::decrementItem,
                         onClearQuote = viewModel::clearQuote,
+                        onSaveToLedger = viewModel::saveQuoteToLedger,
+                        onDismissBanner = viewModel::clearStatusBanner,
                         onGoToSolutions = { viewModel.selectTab(AppTab.SOLUCIONES) },
                         onSendWhatsApp = { openUrl(viewModel.buildWhatsAppUrl()) },
                         onShowQr = { viewModel.setQrDialogVisible(true) }
                     )
 
                     AppTab.WEB_3D -> Web3DScreen()
+
+                    AppTab.ADMIN -> AdminScreen(
+                        uiState = uiState,
+                        onSetupPin = viewModel::setupAdminPin,
+                        onUnlockPin = viewModel::unlockAdmin,
+                        onChangePin = viewModel::changeAdminPin,
+                        onLockAdmin = viewModel::lockAdmin,
+                        onClearPinError = viewModel::clearAdminPinError,
+                        onSearchChange = viewModel::updateAdminSearch,
+                        onStatusFilterChange = viewModel::updateAdminStatusFilter,
+                        onUpdateGoal = viewModel::updateMonthlyGoal,
+                        onAddManualSale = viewModel::addManualSale,
+                        onUpdateSaleStatus = viewModel::updateSaleStatus,
+                        onDeleteSale = viewModel::deleteSale,
+                        onExportCsv = { shareCsv(viewModel.buildCsvExportText()) },
+                        onSendExecutiveWhatsApp = { openUrl(viewModel.buildExecutiveReportUrl()) },
+                        onDismissBanner = viewModel::clearStatusBanner
+                    )
                 }
             }
         }
